@@ -1,0 +1,295 @@
+(function () {
+  const { TRIGGERS, STEPS, PATTERNS, MOVE_TEXT, describe, algOf } = Algs;
+  const { topView, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW } = Draw;
+  const view = document.getElementById('view'), nav = document.getElementById('nav');
+  let cleanup = null, lastBrowse = '#/step/1';
+
+  const startOf = alg => Cube.apply(Cube.solved(), Cube.invert(Cube.parse(alg)));
+  const picture = p => topView(startOf(algOf(p)), p.step);
+  const chunkName = c => c.label || (c.t && TRIGGERS.find(t => t.id === c.t).short);
+  // 「F ＋ セクシー ×3 ＋ F'」のような覚え方の一行
+  function recipe(p) {
+    const out = [];
+    for (const c of p.chunks) {
+      const text = chunkName(c), last = out[out.length - 1];
+      if (text && last && last.text === text) last.n++;
+      else out.push({ text: text || c.m, n: 1, named: !!text });
+    }
+    return out.map(o => `<span class="${o.named ? 'named' : 'raw'}">${o.text}${o.n > 1 ? ` ×${o.n}` : ''}</span>`).join('<i>＋</i>');
+  }
+  const groupBy = (list, key) => list.reduce((m, x) => m.set(x[key], [...(m.get(x[key]) || []), x]), new Map());
+
+  const stepTabs = n => `<div class="steps" role="navigation" aria-label="手順">${STEPS.map(s =>
+    `<a href="#/step/${s.n}"${s.n === n ? ' aria-current="step"' : ''}><b>${s.n}</b>${s.name}</a>`).join('')}</div>`;
+
+  function stepPage(n) {
+    const s = STEPS[n - 1];
+    const next = n < 4 ? `#/step/${n + 1}` : '#/done';
+    const tiles = [...groupBy(PATTERNS.filter(p => p.step === n), 'group')].map(([g, ps]) => `
+      ${g ? `<h2>${g}</h2>` : ''}
+      <div class="tiles${g ? ' many' : ''}">${ps.map(p => `<a class="tile" href="#/play/${p.id}">${picture(p)}<strong>${p.name}</strong><span class="recipe">${recipe(p)}</span></a>`).join('')}</div>`).join('');
+    return `${stepTabs(n)}
+      <header class="ask"><p>${s.phase}・${s.goal}<a class="help" href="#/about">${s.phase.slice(0, 3)}って？</a></p><h1>いま、どの形？</h1><p class="look">${s.look}</p></header>
+      ${tiles}
+      <a class="skip" href="${next}"><span>${s.skip}</span><b>${n < 4 ? `STEP ${n + 1} へ` : '完成！'}</b></a>
+      <p class="note">図は真上から見たところで、下側が自分の手前。${n >= 3 ? '色は違ってもOK、並び方を見る。' : '灰色は気にしなくていい場所。'}図と同じ向きになるまで、上の段（U）を回してから始める。</p>`;
+  }
+
+  const donePage = () => `<section class="done">${topView(Cube.solved(), 4)}<h1>完成！</h1>
+    <p>上の段がずれていたら、U で合わせておしまい。</p>
+    <a class="primary" href="#/step/1">次のキューブへ（STEP 1）</a></section>`;
+
+  const aboutPage = () => `<header class="ask"><h1>全体の流れと用語</h1>
+      <p class="look">下2段は今までのやり方でOK。最後の段を、「形を見る → 回す」を4回くり返して完成させる。</p></header>
+    <ol class="flow">${STEPS.map(s => `<li><a href="#/step/${s.n}">${topView(Cube.solved(), s.n)}<span><small>STEP ${s.n}・${s.phase}</small><strong>${s.goal}</strong></span></a></li>`).join('')}</ol>
+    <p class="note">図は、そのSTEPが終わったときの形。灰色の場所はまだバラバラでOK。</p>
+    <section class="terms"><h2>用語</h2><dl>
+      <dt>OLL（オーエルエル）</dt><dd>最後の段の<b>向き</b>をそろえること。上の面が全部黄色になる。側面はまだバラバラでいい。</dd>
+      <dt>PLL（ピーエルエル）</dt><dd>最後の段の<b>位置</b>をそろえること。黄色い面はそのままで、側面の色が合って完成する。</dd>
+      <dt>2-look（ツールック）</dt><dd>look は、キューブを見て形を判断する回数。1回でそろえるには OLL 57個、PLL 21個の手順がいるけれど、2回に分ければ <b>10個と6個</b>で済む。</dd>
+      <dt>セクシームーブ、スレッジハンマー</dt><dd>いろいろな手順に出てくる、4手の部品のあだ名。</dd>
+      <dt>スーン</dt><dd>STEP 2 の形の1つと、それを解く手順の名前。</dd>
+    </dl></section>
+    <section class="terms"><h2>何から覚える？</h2>
+      <p><a href="#/play/line">横棒</a>と <a href="#/play/l-shape">L字</a>から。どちらもセクシームーブの前後に1手ずつ足すだけ。次に<a href="#/play/sune">スーン</a>。残りは見ながら回しているうちに、少しずつで大丈夫。</p></section>`;
+
+  const listPage = () => `<header class="ask"><h1>早見表</h1><p class="look">下2段がそろったら、STEP 1 → 4 の順に1つずつ。<a class="help" href="#/about">OLL・PLLって？</a></p></header>
+    <div class="sheet">${STEPS.map(s => `<section><h2><b>${s.n}</b>${s.name}<small>${s.phase}</small></h2>
+      ${PATTERNS.filter(p => p.step === s.n).map(p => `<a class="row" href="#/play/${p.id}">${picture(p)}<span><strong>${p.name}</strong>
+        <span class="alg">${p.chunks.map(c => `<span class="${c.t ? 'named' : ''}">${c.m}</span>`).join(' ')}</span></span></a>`).join('')}</section>`).join('')}</div>
+    <p class="note">下線は「定番の動き」（セクシー、スレッジなど）と同じ部分。</p>`;
+
+  const triggerPage = () => `<header class="ask"><h1>定番の動き</h1><p class="look">手順はこの部品の組み合わせ。先に指で覚えると、長い手順も短く感じる。</p></header>
+    <div class="cards">${TRIGGERS.map(t => {
+      const used = PATTERNS.filter(p => p.id !== t.pattern && p.chunks.some(c => c.t === t.id));
+      return `<article class="card"><h2>${t.name}</h2>
+        <a class="moves" href="#/play/${t.pattern || t.id}" aria-label="${t.name}を動かして見る">${t.alg.split(' ').map(m => `<span>${moveFigure(m)}<b>${m}</b></span>`).join('')}</a>
+        <p>${t.note}</p>
+        ${used.length ? `<p class="used">使う形：${used.map(p => `<a href="#/play/${p.id}">${p.name}</a>`).join('')}</p>` : ''}
+        <a class="open" href="#/play/${t.pattern || t.id}">動かして見る</a></article>`;
+    }).join('')}</div>`;
+
+  const movesPage = () => `<header class="ask"><h1>持ち方と記号</h1></header>
+    <section class="grip"><div><figure>${gripFigure(false)}<figcaption><span>左手</span>自分側から<span>右手</span></figcaption></figure><figure>${gripFigure(true)}<figcaption><span>右手</span>裏側から<span>左手</span></figcaption></figure></div>
+      <ul><li><b>黄色を上</b>、白を下にして、両手で左右から軽くはさむ。</li>
+      <li><b>親指は手前</b>、<b>中指と薬指は奥</b>の面を支える。左の小指は下に添える。</li>
+      <li><b>人差し指は回す担当</b>。奥の上の段に、力を入れず軽く触れておく。</li>
+      <li>手順の途中で<b>持ちかえない</b>。「手前」はずっと同じ面。</li>
+      <li>指使いは一例。やりにくければ、つかんで回してもOK。</li></ul></section>
+    <section><h2>記号の読み方</h2><p class="look">文字は「どこを回すか」、うしろの印は「どう回すか」。</p>
+      <div class="marks">${[['R', '印なし', '時計回りに90°'], ["R'", "' つき", '逆回しに90°'], ['R2', '2 つき', '180°（90°を2回）']].map(([m, k, d]) =>
+        `<a href="#/play/${m.replace("'", '-')}">${moveFigure(m)}<b>${m}</b><span><strong>${k}</strong>${d}</span></a>`).join('')}</div>
+      <dl class="letters">${[['R', 'Right', '右'], ['L', 'Left', '左'], ['U', 'Up', '上'], ['D', 'Down', '下'], ['F', 'Front', '手前'], ['M', 'Middle', 'まん中の縦の列'], ['r・f', '小文字', 'となりの層も一緒に2層']].map(([l, e, j]) => `<div><dt>${l}</dt><dd>${j}<small>${e}</small></dd></div>`).join('')}</dl>
+      <p class="note">時計回りは「その面を正面から見たとき」の向き。だから R は上へ、L は下へ動く。M は L と同じ向き。迷ったら下の図の矢印どおりに回せばOK。</p>
+      <h2 class="all">全部の動き</h2><p class="look">色のついた層を、矢印の向きへ。押すと実際に動く。</p>
+      <div class="notation">${Object.keys(MOVE_TEXT).map(f => [f, f + "'"].map(m =>
+        `<a href="#/play/${m.replace("'", '-')}">${moveFigure(m)}<b>${m}</b><span>${describe(m).what}</span></a>`).join('')).join('')}</div></section>`;
+
+  function findItem(id) {
+    const p = PATTERNS.find(p => p.id === id);
+    if (p) return { title: p.name, sub: `STEP ${p.step} ${STEPS[p.step - 1].name}`, step: p.step, hold: p.hold, tip: p.tip, chunks: p.chunks, start: startOf(algOf(p)) };
+    const t = TRIGGERS.find(t => t.id === id);
+    if (t) return { title: t.name, sub: '定番の動き', tip: t.note, chunks: [{ t: t.id, m: t.alg }], start: Cube.solved() };
+    const m = id.replace('-', "'");
+    if (MOVE_TEXT[id[0]] && /^.[-2]?$/.test(id)) return { title: `${m} の動き`, sub: '記号', tip: describe(m).what + '。', chunks: [{ m }], start: Cube.solved() };
+    return null;
+  }
+
+  const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+  function playPage(id) {
+    const it = findItem(id);
+    if (!it) { location.replace('#/step/1'); return; }
+    let i = -1;
+    view.innerHTML = `<div class="player">
+      <header class="bar"><a href="${lastBrowse}" aria-label="もどる">‹</a><div><small>${it.sub}</small><h1>${it.title}</h1></div></header>
+      <section class="hold">${it.step ? topView(it.start, it.step) : ''}<div>${it.hold ? `<small>持つ向き<a class="help" href="#/moves">記号の読み方</a></small><p>${it.hold}</p>` : ''}${it.tip ? `<p class="tip">${it.tip}</p>` : ''}</div></section>
+      <div class="stage"><figure><canvas role="img" aria-label="自分側から見た立体キューブ。押すと次の手へ、なぞると見る角度が変わる"></canvas><figcaption><span>左手</span>自分側から<span>右手</span></figcaption></figure><figure class="behind"><canvas role="img" aria-label="裏側から見た立体キューブと指"></canvas><figcaption><span>右手</span>裏側から<span>左手</span></figcaption></figure></div>
+      <section class="now" aria-live="polite"></section>
+      <ol class="seq">${it.chunks.map(c => `<li class="chunk${c.t ? ' named' : ''}">${c.t ? `<small>${chunkName(c)}</small>` : ''}<div>${c.m.split(' ').map(m => { i++; return `<button data-i="${i}" aria-label="${i + 1}手目 ${m}">${m}</button>`; }).join('')}</div></li>`).join('')}</ol>
+      <footer class="controls">
+        <div class="opts"><button data-act="hands"></button><button data-act="slow"></button><button data-act="loop"></button></div>
+        <div class="main"><button data-act="prev" aria-label="1手もどす">◀︎</button><button data-act="play"></button><button data-act="next" class="primary">次の手</button></div>
+        <p class="keys"><kbd>→</kbd> 次の手　<kbd>←</kbd> もどす　<kbd>スペース</kbd> 自動</p>
+      </footer></div>`;
+
+    const $ = s => view.querySelector(s);
+    const moves = Cube.parse(it.chunks.map(c => c.m).join(' '));
+    let turning = false;
+    const states = moves.reduce((a, m) => [...a, Cube.apply(a[a.length - 1], [m])], [it.start]);
+    const plan = Fingers.plan(moves);
+    if (plan) moves.forEach((m, k) => { moves[k] = plan[k].move; }); // 180°は、指が動く向きに合わせて回す
+    const canHands = !!plan && !!window.View3D;
+    let cubes = [];
+    const paint = props => cubes.forEach(c => { Object.assign(c, props); c.draw(); });
+    let hands = canHands && store.get('hands', '1') === '1';
+    // k手目の e(0〜1) まで進んだときの指
+    const fingersAt = (k, e) => !hands ? null : k < plan.length ? Fingers.hands(plan[k], e) : Fingers.holdHands(plan[k - 1].w2, plan[k - 1].lw2);
+    let at = 0, playing = false, timer = 0, raf = 0, dead = false;
+    let slow = store.get('slow', '1') === '1', loop = store.get('loop', '0') === '1';
+
+    function show() {
+      turning = false;
+      // 指は瞬間移動させず、今の位置から次の構えへなめらかに動かす
+      const from = cubes[0].hands, to = fingersAt(at, 0), t0 = performance.now(), ms = slow ? 260 : 130;
+      paint({ state: states[at], turn: null, hint: moves[at] || null, hands: from && to ? from : to });
+      cancelAnimationFrame(raf);
+      if (from && to) raf = requestAnimationFrame(function glide(t) {
+        if (dead) return;
+        const k = Math.min(1, Math.max(0, (t - t0) / ms));
+        paint({ hands: k < 1 ? Fingers.mixHands(from, to, k) : to });
+        if (k < 1) raf = requestAnimationFrame(glide);
+      });
+      paintUI();
+    }
+    function paintUI(active = at) {
+      view.querySelectorAll('.seq button').forEach((b, k) => { b.classList.toggle('past', k < active); b.classList.toggle('cur', k === active); });
+      const end = active >= moves.length, now = $('.now');
+      if (end) {
+        const next = it.step === 4 ? ['#/done', '完成！'] : it.step ? [`#/step/${it.step + 1}`, `STEP ${it.step + 1}「${STEPS[it.step].name}」へ`] : null;
+        now.innerHTML = `<div class="finish"><p>${it.step ? `STEP ${it.step} クリア` : 'ここまで！'}</p>${next ? `<a class="primary" href="${next[0]}">${next[1]}</a>` : ''}</div>`;
+      } else {
+        const m = moves[active].name, d = describe(m), h = hands && Fingers.summary(plan[active]);
+        now.innerHTML = `${glyph(m)}<b>${m}</b><p><strong>${d.what}</strong>${h ? `${h.regrip ? `<em>${h.regrip}</em>` : active === 0 ? `<em>はじめは右の親指を${Fingers.THUMB_AT[plan[0].w]}に${plan[0].lw ? `、左の親指を${Fingers.THUMB_AT[plan[0].lw]}に` : ''}</em>` : ''}<span class="push">${h.text}</span><span>${h.hold ? `支える：${h.hold}` : ''}${h.lift ? `　浮かせる：${h.lift}` : ''}</span>` : ''}</p>`;
+      }
+      $('[data-act=prev]').disabled = active === 0;
+      $('[data-act=next]').textContent = end ? '最初から' : '次の手';
+      $('[data-act=play]').textContent = playing ? '❚❚ 止める' : '▶︎ 自動';
+      const o = (a, on, text) => { const b = $(`[data-act=${a}]`); b.textContent = text; b.setAttribute('aria-pressed', on); };
+      o('hands', hands, '指を表示'); o('slow', slow, 'ゆっくり'); o('loop', loop, 'くり返す');
+    }
+    // 動いている途中なら、その手を終わらせてから次へ
+    function settle() { cancelAnimationFrame(raf); clearTimeout(timer); turning = false; }
+    function step(d) {
+      settle();
+      const from = at, move = d > 0 ? moves[at] : moves[at - 1];
+      if (!move) return;
+      at += d;
+      paintUI(Math.min(from, at));
+      const dir = move.dir * d, total = dir * move.times * Math.PI / 2;
+      const ms = (slow ? 750 : 380) * (move.times === 2 ? 1.5 : 1), t0 = performance.now();
+      turning = true; cubes.forEach(c => { c.state = states[from]; });
+      const tick = t => {
+        if (dead) return;
+        const p = Math.min(1, Math.max(0, (t - t0) / ms)), e = p < .5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2;
+        paint({ turn: { move, angle: total * e }, hands: d > 0 ? fingersAt(from, e) : fingersAt(at, 1 - e) });
+        if (p < 1) { raf = requestAnimationFrame(tick); return; }
+        if (playing && at >= moves.length && !loop) playing = false;
+        show();
+        if (playing) queue();
+      };
+      raf = requestAnimationFrame(tick);
+    }
+    function queue() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (at >= moves.length) { at = 0; show(); queue(); } else step(1);
+      }, at >= moves.length ? 1800 : slow ? 900 : 250);
+    }
+    const jump = n => { settle(); playing = false; at = n; show(); };
+    // 最後の手が動いている間の連打では、最初に戻さず完了画面を出す
+    const forward = () => { playing = false; at < moves.length ? step(1) : jump(turning ? at : 0); };
+    const acts = {
+      next: forward,
+      prev: () => { playing = false; step(-1); },
+      play: () => {
+        if (playing) { jump(at); return; }
+        settle(); playing = true; if (at >= moves.length) at = 0; show(); queue();
+      },
+      slow: () => { slow = !slow; store.set('slow', slow ? '1' : '0'); paintOpts(); },
+      loop: () => { loop = !loop; store.set('loop', loop ? '1' : '0'); paintOpts(); },
+    };
+    // 指を出すときは本物の3D、出さないときは軽い図に切り替える
+    function mountViews() {
+      cubes.forEach(c => c.destroy());
+      view.querySelectorAll('.stage canvas').forEach(c => c.replaceWith(c.cloneNode()));
+      $('.player').classList.toggle('with-hands', hands);
+      const View = hands ? View3D : CubeView;
+      cubes = [...view.querySelectorAll('.stage canvas')].slice(0, hands ? 2 : 1).map((c, k) => new View(c, it.step, k ? BACK_VIEW : undefined));
+      cubes.forEach(peek);
+    }
+    acts.hands = () => { hands = !hands; store.set('hands', hands ? '1' : '0'); playing = false; settle(); mountViews(); show(); };
+    if (!canHands) $('[data-act=hands]').hidden = true;
+    const paintOpts = () => { $('[data-act=slow]').setAttribute('aria-pressed', slow); $('[data-act=loop]').setAttribute('aria-pressed', loop); };
+    $('.player').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b) b.dataset.act ? acts[b.dataset.act]() : jump(+b.dataset.i);
+    });
+
+    // 立体: 押すと次の手、なぞると覗き込む（離すと元の角度へ）
+    function peek(cube) {
+      const canvas = cube.canvas;
+      let drag = null;
+      canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.hypot(dx, dy) > 8) drag.moved = true;
+        if (drag.moved) {
+          cube.view = { yaw: cube.home.yaw + dx / 90, pitch: Math.max(-1.3, Math.min(1.3, cube.home.pitch + dy / 90)) };
+          cube.hint = null; cube.draw();
+        }
+      });
+      const release = tap => {
+        if (!drag) return;
+        const moved = drag.moved; drag = null;
+        cube.view = { ...cube.home };
+        if (moved) { cube.hint = moves[at] || null; cube.draw(); } else if (tap) forward();
+      };
+      canvas.addEventListener('pointerup', () => release(true));
+      canvas.addEventListener('pointercancel', () => release(false));
+    }
+    mountViews();
+
+    const onKey = e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowRight') acts.next();
+      else if (e.key === 'ArrowLeft') acts.prev();
+      else if (e.key === ' ' && !e.target.closest('button, a')) acts.play();
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+
+    // キューブを持っている間に画面が消えないようにする（https か localhost でのみ有効）
+    let lock = null;
+    const keepAwake = async () => {
+      if (document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+      try { const l = await navigator.wakeLock.request('screen'); dead ? l.release() : lock = l; } catch {}
+    };
+    keepAwake(); document.addEventListener('visibilitychange', keepAwake);
+
+    show();
+    cleanup = () => {
+      dead = true; settle(); cubes.forEach(c => c.destroy()); lock?.release();
+      document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', keepAwake);
+    };
+  }
+
+  // 広い画面の左側に出す手順一覧。スクロール位置が残るよう、作るのは一度だけ
+  const shelf = document.getElementById('shelf');
+  shelf.innerHTML = STEPS.map(s => `<h2><b>${s.n}</b>${s.name}</h2>${PATTERNS.filter(p => p.step === s.n).map(p =>
+    `<a href="#/play/${p.id}" data-id="${p.id}">${picture(p)}<span>${p.name}</span></a>`).join('')}`).join('');
+  const mark = (links, on, value) => links.forEach(a => on(a) ? a.setAttribute('aria-current', value) : a.removeAttribute('aria-current'));
+
+  function route() {
+    cleanup?.(); cleanup = null;
+    const [, page, arg] = (location.hash || '#/step/1').split('/');
+    const playing = page === 'play';
+    document.body.classList.toggle('is-player', playing);
+    window.scrollTo(0, 0);
+    const tabOf = page => ['list', 'triggers', 'moves'].includes(page) ? page : 'step';
+    mark(nav.querySelectorAll('[data-tab]'), a => a.dataset.tab === tabOf(playing ? lastBrowse.split('/')[1] : page), 'page');
+    if (playing) {
+      mark(shelf.querySelectorAll('a'), a => a.dataset.id === arg, 'page');
+      shelf.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+      playPage(arg || ''); return;
+    }
+    const n = Math.min(4, Math.max(1, parseInt(arg, 10) || 1));
+    view.innerHTML = page === 'list' ? listPage() : page === 'triggers' ? triggerPage() : page === 'moves' ? movesPage() : page === 'about' ? aboutPage() : page === 'done' ? donePage() : stepPage(n);
+    cleanup = mountMoves(view);
+    if (page !== 'done') lastBrowse = location.hash || '#/step/1';
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();

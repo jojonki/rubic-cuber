@@ -1,0 +1,173 @@
+// 指使いのモデル。手順から「どの指で押し、どの指で支え、どの指を浮かせるか」を1手ずつ決める。
+//   w  = 右手首の向き。0: 親指が手前, 1: 親指が上(R のあと), -1: 親指が下(R' のあと)
+//   lw = 左手首の向き(同じ数え方)。L を使う手順だけで動く。
+(function (root) {
+  const JP = { thumb: '親指', index: '人差し指', middle: '中指', ring: '薬指', pinky: '小指' };
+  const SHORT = { thumb: '親', index: '人', middle: '中', ring: '薬', pinky: '小' };
+  const HAND = { R: '右', L: '左' };
+  const THUMB_AT = { '-1': '下', 0: '手前', 1: '上' };
+  // 基本の持ち方での接点（x は右手=+1, 左手=-1 を掛ける）と、その面の外向き
+  const REST = {
+    thumb: [[1, 0, 1.5], [0, 0, 1]], index: [[1, 1, -1.5], [0, 0, -1]],
+    middle: [[1, 0, -1.5], [0, 0, -1]], ring: [[1, -1, -1.5], [0, 0, -1]],
+    pinky: [[1, -1.5, 0], [0, -1, 0]], // 小指を添えるのは左手だけ
+  };
+  const f = (hand, finger, tip, n) => ({ hand, finger, tip, n });
+  const TOP = [0, 1, 0], BOTTOM = [0, -1, 0], FRONT = [0, 0, 1], BACK = [0, 0, -1], LEFT = [-1, 0, 0];
+
+  // その手首の向きで取れる回し方の候補。cost が小さいほど自然
+  function options(m, w, lw) {
+    const out = [], key = m.face + (m.times === 2 ? '2' : '') + (m.name.includes("'") ? "'" : '');
+    const add = (cost, by, text, extra = {}) => out.push({ cost, by, text, w, lw, dir: m.dir, ...extra });
+    const wrist = (hand, dw, dir) => {
+      const from = hand === 'R' ? w : lw, to = from + dw;
+      if (Math.abs(to) > 1) return;
+      add(0, [], `${HAND[hand]}手首を${dw > 0 ? '奥' : '手前'}へ返す<br>親指は ${THUMB_AT[from]} → ${THUMB_AT[to]}`,
+        { wrist: hand, dir, ...(hand === 'R' ? { w: to } : { lw: to }) });
+    };
+    if (m.face === 'R' || m.face === 'r') {
+      if (m.times === 2) { wrist('R', 2, -1); wrist('R', -2, 1); } else wrist('R', -m.dir, m.dir);
+    } else if (m.face === 'L') {
+      if (m.times === 2) { wrist('L', 2, -1); wrist('L', -2, 1); } else wrist('L', -m.dir, m.dir);
+    }
+    const rIdx = f('R', 'index', [1, 1, -1.5], BACK), lIdx = f('L', 'index', [-1, 1, -1.5], BACK);
+    switch (key) {
+      case 'U':
+        if (w >= 0) add(w, [rIdx], '右の人差し指で、奥から手前へ引く');
+        if (lw === 0) add(w < 0 ? 1 : 3, [f('L', 'index', [-1, 1, 1.5], FRONT)], '左の人差し指で、手前から奥へ押す');
+        break;
+      case "U'":
+        if (lw >= 0) add(lw, [lIdx], '左の人差し指で、奥から手前へ引く');
+        if (w === 0) add(lw < 0 ? 1 : 3, [f('R', 'index', [1, 1, 1.5], FRONT)], '右の人差し指で、手前から奥へ押す');
+        break;
+      case 'U2':
+        if (w >= 0) add(w, [rIdx, f('R', 'middle', [1, 1, -1.5], BACK)], '右の人差し指→中指で、続けて2回引く', { dir: -1 });
+        if (lw === 0) add(w < 0 ? 1.5 : 3, [lIdx, f('L', 'middle', [-1, 1, -1.5], BACK)], '左の人差し指→中指で、続けて2回引く', { dir: 1 });
+        break;
+      case 'F': if (w === -1) add(0, [f('R', 'index', [1, 1.5, 1], TOP)], '右の人差し指で、上から下へ引く'); break;
+      case "F'": if (w <= 0) add(w ? 0 : .5, [f('R', 'thumb', [1, -1.5, 1], BOTTOM)], '右の親指で、下から上へはじく'); break;
+      case 'f': if (w === -1) add(0, [f('R', 'index', [1, 1.5, 1], TOP), f('R', 'middle', [1, 1.5, 0], TOP)], '右の人差し指と中指をそろえて、2層を上から引く', { together: true }); break;
+      case "f'": if (w <= 0) add(w ? 0 : .5, [f('R', 'thumb', [1, -1.5, .5], BOTTOM)], '右の親指を2層にまたがって当て、下から押す'); break;
+      case 'D': add(0, [f('L', 'ring', [-1, -1, -1.5], BACK)], '左の薬指で、奥から手前へ引く'); break;
+      case "D'":
+        if (w === 0) add(0, [f('R', 'ring', [1, -1, -1.5], BACK)], '右の薬指で、奥から手前へ引く');
+        add(1, [f('L', 'ring', [-1.5, -1, -1], LEFT)], '左の薬指で、側面から奥へ押し出す');
+        break;
+      case 'M': add(w ? 1 : 0, [f('L', 'index', [0, 1.5, 1], TOP)], '左の人差し指で、上から手前へ押し下げる'); break;
+      case "M'": add(w ? 1 : 0, [f('L', 'ring', [0, -1, -1.5], BACK)], '左の薬指で、裏の列を下へはじく'); break;
+      case 'M2': add(w ? 1 : 0, [f('L', 'ring', [0, -1, -1.5], BACK), f('L', 'middle', [0, -1, -1.5], BACK)], '左の薬指→中指で、裏の列を続けて2回はじく', { dir: -1 }); break;
+    }
+    return out;
+  }
+
+  // 持ちかえが少なく、無理のない指使いを動的計画法で選ぶ。無理なら null
+  function plan(moves) {
+    const useL = moves.some(m => m.face === 'L');
+    let front = new Map();
+    for (const w of [0, -1, 1]) for (const lw of useL ? [0, -1, 1] : [0]) front.set(`${w},${lw}`, { cost: 0, w, lw, steps: [] });
+    moves.forEach((m, i) => {
+      const next = new Map(), afterThumb = i > 0 && /^[Ff]'$/.test(moves[i - 1].name);
+      for (const s of front.values()) for (const w of [s.w, 0, -1, 1]) {
+        const regrip = w !== s.w;
+        if (regrip && i === 0) continue;
+        for (const o of options(m, w, s.lw)) {
+          const cost = s.cost + o.cost + (regrip ? (afterThumb ? 1 : 3) : 0), k = `${o.w},${o.lw}`;
+          if (next.has(k) && next.get(k).cost <= cost) continue;
+          const step = { move: { ...m, dir: o.dir }, by: o.by, together: !!o.together, wrist: o.wrist, text: o.text, regrip,
+            w, lw: s.lw, w2: o.w, lw2: o.lw };
+          next.set(k, { cost, w: o.w, lw: o.lw, steps: [...s.steps, step] });
+        }
+      }
+      front = next;
+    });
+    const best = [...front.values()].sort((a, b) => a.cost - b.cost)[0];
+    return best ? best.steps : null;
+  }
+
+  const layerOf = (p, axis) => Math.max(-1, Math.min(1, Math.round(p[axis] * .99)));
+  const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+  function rest(hand, finger, turn) {
+    const sx = hand === 'R' ? 1 : -1, [p, n] = REST[finger], a = -turn * Math.PI / 2;
+    return { hand, finger, tip: Cube.rotate([p[0] * sx, p[1], p[2]], 0, a), n: Cube.rotate(n, 0, a), turn, up: 0, heat: 0 };
+  }
+  // 1本の指を a から b へ動かす。面をまたぐときは、キューブを突き抜けないよう横へふくらませる
+  function mixFinger(a, b, t) {
+    const far = a.n.reduce((s, v, i) => s + v * b.n[i], 0) < .3, n = a.n.map((v, i) => lerp(v, b.n[i], t));
+    const out = far ? 1.1 * Math.sin(Math.PI * t) * (a.hand === 'R' ? 1 : -1) : 0;
+    if (far) n[0] += out;
+    const l = Math.hypot(...n) || 1, u = n.map(v => v / l);
+    let tip = a.tip.map((v, i) => lerp(v, b.tip[i], t) + (i ? 0 : out));
+    if (Math.max(...tip.map(Math.abs)) < 1.5) { // 近道がキューブの中を通るなら、表面まで押し出す
+      const k = Math.min(...u.map((v, i) => Math.abs(v) < 1e-6 ? Infinity : (1.5 - Math.sign(v) * tip[i]) / Math.abs(v)));
+      tip = tip.map((v, i) => v + u[i] * k);
+    }
+    return { ...b, tip, n: u,
+      turn: lerp(a.turn, b.turn, t), up: lerp(a.up, b.up, t), heat: lerp(a.heat, b.heat, t) };
+  }
+
+  // 指が層に触れているのは最初の約42°だけ。あとは層が勢いで回り、指は離れて元の場所へ戻る
+  const FOLLOW = 42 / 90;
+  // 1手の途中 e(0〜1) での全部の指。state: push=押す, hold=支える, turn=手首ごと回る, lift=浮かせる
+  //   up = 面からの浮き(0〜1), heat = 押している強さ(0〜1)
+  function pose(step, e = 0) {
+    const out = [], m = step.move, total = m.dir * m.times * Math.PI / 2;
+    for (const hand of ['L', 'R']) for (const finger of Object.keys(REST)) {
+      if (hand === 'R' && finger === 'pinky') continue;
+      const w0 = hand === 'R' ? step.w : step.lw, w1 = hand === 'R' ? step.w2 : step.lw2;
+      const home = rest(hand, finger, w0);
+      const moving = step.wrist !== hand && m.layers.includes(layerOf(home.tip, m.axis));
+      const k = step.by.findIndex(b => b.hand === hand && b.finger === finger);
+      if (k < 0) {
+        const r = rest(hand, finger, lerp(w0, w1, e));
+        out.push({ ...r, up: moving ? 1 : 0, state: moving ? 'lift' : step.wrist === hand ? 'turn' : 'hold' });
+        continue;
+      }
+      const parts = step.together ? 1 : step.by.length, t = e * parts - (step.together ? 0 : k), b = step.by[k];
+      const at = (angle, up, heat) => ({ ...home, tip: Cube.rotate(b.tip, m.axis, angle), n: Cube.rotate(b.n, m.axis, angle), up, heat, state: 'push' });
+      if (t < 0) out.push({ ...at(0, Math.min(1, -t / .3), Math.max(0, 1 + t / .3)), state: 'lift' }); // 出番待ち
+      else if (t <= FOLLOW) out.push(at(total / parts * t, 0, 1));
+      else out.push(mixFinger(at(total / parts * FOLLOW, 0, 1), { ...home, up: moving ? 1 : 0, state: moving ? 'lift' : 'hold' }, ease(Math.min(1, (t - FOLLOW) / (1 - FOLLOW)))));
+    }
+    return out;
+  }
+  // 3Dの手の姿勢を引くための鍵。[鍵, その時点の e] を時間順に返す。左右それぞれ、手首・押す指・浮かせる指で決まる
+  // 手順の途中 e での、左右の手の姿勢と押している強さ。関節の角度どうしを補間する
+  function hands(step, e) {
+    const out = {}, heats = pose(step, e);
+    for (const hand of ['L', 'R']) {
+      const heat = Object.fromEntries(heats.filter(f => f.hand === hand).map(f => [f.finger, f.heat]));
+      const w0 = hand === 'R' ? step.w : step.lw, w1 = hand === 'R' ? step.w2 : step.lw2;
+      if (step.wrist === hand) { out[hand] = { pose: HandRig.spin(HandPoses['grip' + hand], -(w0 + (w1 - w0) * e) * Math.PI / 2), heat }; continue; }
+      const keys = handKeys(step, hand); let i = 0;
+      while (i < keys.length - 1 && keys[i + 1][1] <= e) i++;
+      const [a, ea] = keys[i], [b, eb] = keys[Math.min(i + 1, keys.length - 1)];
+      out[hand] = { pose: a === b ? HandPoses[a] : HandRig.mix(HandPoses[a], HandPoses[b], (e - ea) / (eb - ea || 1)), heat };
+    }
+    return out;
+  }
+  const holdHands = (w = 0, lw = 0) => ({ R: { pose: HandRig.spin(HandPoses.gripR, -w * Math.PI / 2), heat: {} }, L: { pose: HandRig.spin(HandPoses.gripL, -lw * Math.PI / 2), heat: {} } });
+  const mixHands = (a, b, t) => Object.fromEntries(['L', 'R'].map(h => [h, { pose: HandRig.mix(a[h].pose, b[h].pose, ease(t)),
+    heat: Object.fromEntries(Object.keys(REST).map(f => [f, lerp(a[h].heat[f] || 0, b[h].heat[f] || 0, t)])) }]));
+  function handKeys(step, hand) {
+    const w = hand === 'R' ? step.w : step.lw, mine = step.by.some(b => b.hand === hand);
+    const lifts = pose(step, 0).filter(f => f.hand === hand && f.state === 'lift' && !step.by.some(b => b.hand === hand && b.finger === f.finger)).map(f => SHORT[f.finger]).join('');
+    if (!mine) return [[`${hand}${w}|${lifts ? step.move.name.replace(/[2']/g, '') + '浮' + lifts : ''}`, 0]];
+    const id = `${hand}${w}|${step.move.name}${step.move.dir > 0 ? '+' : '-'}|`, parts = step.together ? 1 : step.by.length, out = [];
+    for (let k = 0; k < parts; k++) for (const t of [0, FOLLOW / 2, FOLLOW, .75]) out.push([id + (k * 4 + out.length % 4), Math.min(1, (k + t) / parts)]);
+    out.push([id + 'end', 1]);
+    return out;
+  }
+  const grip = (w = 0, lw = 0) => ['L', 'R'].flatMap(h => Object.keys(REST).filter(x => h === 'L' || x !== 'pinky')
+    .map(x => ({ ...rest(h, x, h === 'R' ? w : lw), state: 'hold' })));
+
+  function summary(step) {
+    const list = state => ['L', 'R'].map(h => {
+      const n = pose(step).filter(x => x.hand === h && x.state === state && !(state === 'hold' && x.finger === 'index') && !step.by.some(b => b.hand === h && b.finger === x.finger)).map(x => SHORT[x.finger]);
+      return n.length ? `${HAND[h]}の${n.join('・')}` : '';
+    }).filter(Boolean).join('、');
+    return { text: step.text, hold: list('hold'), lift: list('lift'),
+      regrip: step.regrip ? `先に持ちかえ：右の親指を${THUMB_AT[step.w]}に` : '' };
+  }
+
+  root.Fingers = { plan, pose, grip, handKeys, hands, holdHands, mixHands, summary, SHORT, JP, THUMB_AT };
+})(typeof window === 'undefined' ? globalThis : window);
