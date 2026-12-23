@@ -95,4 +95,16 @@ const sune = Fingers.plan(parse("R U R' U R U2 R'"));
 assert.deepEqual(sune.map(p => p.w), [0, 1, 1, 0, 0, 1, 1]); // 右手は手前と奥を持って始め、持ちかえない
 assert.deepEqual(sune.filter(p => p.by.length).map(p => p.by.map(b => b.hand + b.finger).join()), ['Lindex', 'Rindex', 'Lindex,Lmiddle']);
 assert.equal(sune[5].move.dir, 1); // U2 は左の指で引く向き
+// 解説動画で確かめた指使い（右手の向き / 上・横の段を回す指）
+for (const [alg, w, by] of [
+  ["R U2 R' U' R U' R'", [0, 1, 1, 0, 0, 1, 1], ['Lindex,Lmiddle', 'Lindex', 'Lindex']],
+  ["r U R' U' r' F R F'", [-1, 0, 0, -1, 0, -1, -1, 0], ['Rindex', 'Lindex', 'Rindex', 'Rthumb']],
+  ["R U2 R2 U' R2 U' R2 U2 R", [0, 1, 1, -1, -1, 1, 1, -1, -1], ['Lindex,Lmiddle', 'Lindex', 'Lindex', 'Lindex,Lmiddle']],
+  ["R2 D R' U2 R D' R' U2 R'", [-1, 1, 1, 0, 0, 1, 1, 0, 0], ['Lring', 'Rindex,Rmiddle', 'Lring', 'Rindex,Rmiddle']],
+  ["M2 U' M U2 M' U' M2", [0, 0, 0, 0, 0, 0, 0], ['Lring,Lmiddle', 'Rindex', 'Lmiddle', 'Rindex,Rmiddle', 'Lring', 'Rindex', 'Lring,Lmiddle']],
+]) {
+  const p = Fingers.plan(parse(alg));
+  assert.deepEqual(p.map(s => s.w), w, alg);
+  assert.deepEqual(p.filter(s => s.by.length).map(s => s.by.map(b => b.hand + b.finger).join()), by, alg);
+}
 console.log(`OK: ${Algs.PATTERNS.length}パターン`);

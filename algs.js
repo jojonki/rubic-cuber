@@ -9,7 +9,7 @@
     { id: 'sune', name: 'スーン', short: 'スーン', alg: "R U R' U R U2 R'", pattern: 'sune',
       note: '右を上げ下げしながら、上の段は左の人差し指 → 右の人差し指。最後の U2 は、残しておいた左の人差し指と中指で半回転。' },
     { id: 'anti', name: 'アンチスーン', short: 'アンチスーン', alg: "R U2 R' U' R U' R'", pattern: 'antisune',
-      note: 'スーンを逆から回す動き。最初に U2、あとは上の段を右へ。' },
+      note: 'スーンを逆から回す動き。親指は手前のまま始め、上の段は全部左手で回す。' },
     { id: 'rsexy', name: '逆セクシー', short: '逆セクシー', alg: "U R U' R'",
       note: 'セクシームーブを巻き戻す動き。セクシーのあとにやると元に戻る。' },
     { id: 'lsexy', name: '左セクシー', short: '左セクシー', alg: "L' U' L U",

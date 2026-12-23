@@ -78,6 +78,11 @@
   //   だーおか【キューブ教室】 https://www.youtube.com/watch?v=cEtg0IMPVQs
   const RING = { finger: 'ring', id: '薬曲', tip: [-1.5, -1, -.6], n: LEFT, nail: true }, ringStays = { keep: RING, note: '左の薬指は残したまま' };
   const CHOICE = {
+    // 親指を手前のまま持ちかえず、上の段は全部左手で回す
+    "R U2 R' U' R U' R'": { 0: { w: 0 }, 1: { hand: 'L' }, 3: { hand: 'L' }, 5: { hand: 'L' } },
+    "r U R' U' r' F R F'": { 0: { w: -1 }, 4: { w: 0 } },
+    // U' は右の人差し指で、手前から押す
+    "M2 U' M U2 M' U' M2": { 1: { hand: 'R' }, 5: { hand: 'R' } },
     "R U R' U' R' F R2 U' R' U' R U R' F'": { 0: { w: -1 }, 4: { w: 0 }, 10: { w: -1 } },
     "F R U' R' U' R U R' F' R U R' U' R' F R F'": { 9: { w: -1 }, 13: { w: 0 } },
     "R U2 R2 U' R2 U' R2 U2 R": { 1: { hand: 'L' } }, // 上の段は全部左手。90°と180°のリズムで覚えられる
