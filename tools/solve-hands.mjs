@@ -126,8 +126,9 @@ for (const alg of algs) for (const step of Fingers.plan(Cube.parse(alg))) for (c
     if (m.axis === 0 && hand === 'L') [sweep.lo, sweep.hi] = [-sweep.hi, -sweep.lo];
     const job = { touch, from: base, wristPos: 2.2, wristRot: 3, stay: 1, pusher, sweep: e > 0 && e < 1 ? sweep : null, turn: { ...sweep, angle } };
     const a = optimize(prev, job, 80), b = optimize(base, job, 80); let tight = a.cost < b.cost * 1.15 ? a : b;
-    if (now.some(f => f.nail)) { // つめで押す: 指を深く曲げた形から探す
-      const x0 = base.slice(); x0.splice(SLOT.index, 4, 0, 0, 100, 60);
+    const nail = now.find(f => f.nail);
+    if (nail) { // つめで押す: 指を深く曲げた形から探す
+      const x0 = base.slice(); x0.splice(SLOT[nail.finger], 4, 0, 0, 100, 60);
       const c = optimize(x0, job, 200); if (c.cost < tight.cost) tight = c;
     }
     // 届きにくいときは、実際と同じように手ごと少しずらし、指の腹でなく指先や側面が当たるのも許す

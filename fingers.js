@@ -53,7 +53,7 @@
         if (w === 0) add(0, [f('R', 'ring', [1, -1, -1.5], BACK)], '右の薬指で、奥から手前へ引く');
         add(1, [f('L', 'ring', [-1.5, -1, -1], LEFT)], '左の薬指で、側面から奥へ押し出す');
         break;
-      case 'M': add(w ? 1 : 0, [f('L', 'index', [0, 1.5, 1], TOP)], '左の人差し指で、上から手前へ押し下げる'); break;
+      case 'M': add(w ? 1 : 0, [f('L', 'middle', [0, -1.5, -1], BOTTOM)], '左の中指で、裏の列を押し上げる'); break;
       case "M'": add(w ? 1 : 0, [f('L', 'ring', [0, -1, -1.5], BACK)], '左の薬指で、裏の列を下へはじく'); break;
       case 'M2': add(w ? 1 : 0, [f('L', 'ring', [0, -1, -1.5], BACK), f('L', 'middle', [0, -1, -1.5], BACK)], '左の薬指→中指で、裏の列を続けて2回はじく', { dir: -1 }); break;
     }
@@ -74,6 +74,19 @@
       { w: 1 },
     ],
   };
+  // 自動で選んだ指使いのうち、解説動画に合わせて決め打ちする所。w=その手を始める右手の向き, hand=回す手
+  //   だーおか【キューブ教室】 https://www.youtube.com/watch?v=cEtg0IMPVQs
+  const RING = { finger: 'ring', id: '薬曲', tip: [-1.5, -1, -.6], n: LEFT, nail: true }, ringStays = { keep: RING, note: '左の薬指は残したまま' };
+  const CHOICE = {
+    "R U R' U' R' F R2 U' R' U' R U R' F'": { 0: { w: -1 }, 4: { w: 0 }, 10: { w: -1 } },
+    "F R U' R' U' R U R' F' R U R' U' R' F R F'": { 9: { w: -1 }, 13: { w: 0 } },
+    "R U2 R2 U' R2 U' R2 U2 R": { 1: { hand: 'L' } }, // 上の段は全部左手。90°と180°のリズムで覚えられる
+    // 左の薬指は D で引いたら曲げたまま残し、D' でそのまま押し出す
+    "R2 D R' U2 R D' R' U2 R'": {
+      1: { set: { end: RING, tag: '残す', note: '指は残しておく' } }, 2: { set: ringStays }, 3: { set: ringStays }, 4: { set: ringStays },
+      5: { hand: 'L', set: { by: [f('L', 'ring', RING.tip, LEFT)], nail: true, follow: .25, end: { tip: [-1, -1, -1.5], n: BACK }, tag: 'つめ', text: '残しておいた左の薬指で、奥へ押し出す' } },
+    },
+  };
   function fixedPlan(moves) {
     const list = FIXED[moves.map(m => m.name).join(' ')];
     return list && list.map((o, i) => {
@@ -86,6 +99,7 @@
   // 持ちかえが少なく、無理のない指使いを動的計画法で選ぶ。無理なら null
   function plan(moves) {
     const fixed = fixedPlan(moves); if (fixed) return fixed;
+    const choice = CHOICE[moves.map(m => m.name).join(' ')] || {};
     const useL = moves.some(m => m.face === 'L');
     let front = new Map();
     for (const w of [0, -1, 1]) for (const lw of useL ? [0, -1, 1] : [0]) front.set(`${w},${lw}`, { cost: 0, w, lw, steps: [] });
@@ -94,7 +108,10 @@
       for (const s of front.values()) for (const w of [s.w, 0, -1, 1]) {
         const regrip = w !== s.w;
         if (regrip && i === 0) continue;
+        const c = choice[i] || {};
+        if (c.w !== undefined && w !== c.w) continue;
         for (const o of options(m, w, s.lw)) {
+          if (c.hand && o.by.some(b => b.hand !== c.hand)) continue;
           const cost = s.cost + o.cost + (regrip ? (afterThumb ? 1 : 3) : 0), k = `${o.w},${o.lw}`;
           if (next.has(k) && next.get(k).cost <= cost) continue;
           const step = { move: { ...m, dir: o.dir }, by: o.by, together: !!o.together, wrist: o.wrist, text: o.text, regrip,
@@ -105,7 +122,10 @@
       front = next;
     });
     const best = [...front.values()].sort((a, b) => a.cost - b.cost)[0];
-    return best ? best.steps : null;
+    return best ? best.steps.map((s, i) => {
+      const set = choice[i] && choice[i].set, step = { ...s, ...set };
+      return set && set.note ? { ...step, text: `${step.text}<br>${set.note}` } : step;
+    }) : null;
   }
 
   const layerOf = (p, axis) => Math.max(-1, Math.min(1, Math.round(p[axis] * .99)));
@@ -141,7 +161,7 @@
       const home = rest(hand, finger, w0);
       const moving = step.wrist !== hand && m.layers.includes(layerOf(home.tip, m.axis));
       const k = step.by.findIndex(b => b.hand === hand && b.finger === finger);
-      if (k < 0 && step.keep && hand === 'L' && finger === 'index') { out.push({ ...home, tip: step.keep.tip, n: step.keep.n, nail: step.keep.nail, up: moving ? 1 : 0, state: 'hold', firm: !moving }); continue; }
+      if (k < 0 && step.keep && hand === 'L' && finger === (step.keep.finger || 'index')) { out.push({ ...home, tip: step.keep.tip, n: step.keep.n, nail: step.keep.nail, up: moving ? 1 : 0, state: 'keep', firm: !moving }); continue; }
       if (k < 0) {
         const r = rest(hand, finger, lerp(w0, w1, e));
         out.push({ ...r, up: moving ? 1 : 0, state: moving ? 'lift' : step.wrist === hand ? 'turn' : 'hold' });
@@ -151,7 +171,7 @@
       const at = (angle, up, heat) => ({ ...home, tip: Cube.rotate(b.tip, m.axis, angle), n: Cube.rotate(b.n, m.axis, angle), up, heat, nail: step.nail, state: 'push' });
       if (t < 0) out.push({ ...at(0, Math.min(1, -t / .3), Math.max(0, 1 + t / .3)), state: 'lift' }); // 出番待ち
       else if (t <= FOLLOW) out.push(at(total / parts * t, 0, 1));
-      else if (step.end) out.push(mixFinger(at(total * FOLLOW, 0, 1), { ...home, ...step.end, up: 0, nail: false, state: 'hold', firm: true }, ease((t - FOLLOW) / (1 - FOLLOW))));
+      else if (step.end) out.push(mixFinger(at(total * FOLLOW, 0, 1), { ...home, ...step.end, up: 0, nail: !!step.end.nail && t >= 1, state: 'hold', firm: true }, ease((t - FOLLOW) / (1 - FOLLOW))));
       // 続けて引くとき、先の指はその手が終わるまで外に逃がしておく（次の構えに移るときに戻る）
       else if (k < parts - 1) out.push({ ...mixFinger(at(total / parts * FOLLOW, 0, 1), at(total / parts * .7, 1, 0), ease(Math.min(1, (t - FOLLOW) / .28))), state: 'lift' });
       else out.push(mixFinger(at(total / parts * FOLLOW, 0, 1), { ...home, up: moving ? 1 : 0, state: moving ? 'lift' : 'hold' }, ease(Math.min(1, (t - FOLLOW) / (1 - FOLLOW)))));
