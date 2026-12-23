@@ -60,13 +60,13 @@
     return out;
   }
 
-  // 自動で選ばず、決まった指使いで回す手順。左の人差し指の置き場所: 沿=左側面に沿わせる（手前には出さない）, 残=押し込んだあと、奥に残す
-  const ALONG = { id: '沿', tip: [-1.5, 1, -1], n: LEFT }, IN = { id: '残', tip: [-1, 1, -1.5], n: BACK };
+  // 自動で選ばず、決まった指使いで回す手順。左の人差し指の置き場所: 曲=左側面で曲げて、つめを当てる（手前には出さない）, 残=押し出したあと、奥に残す
+  const CURL = { id: '曲', tip: [-1.5, 1, -.6], n: LEFT, nail: true }, IN = { id: '残', tip: [-1, 1, -1.5], n: BACK };
   const FIXED = {
-    // 右手は手前と奥をはさんだまま。左の人差し指は1回目の U で押し込んだら、U2 まで奥に残しておく
+    // 右手は手前と奥をはさんだまま。左の人差し指は1回目の U をつめで押し出したら、U2 まで奥に残しておく
     "R U R' U R U2 R'": [
-      { w: 0, keep: ALONG },
-      { w: 1, by: [f('L', 'index', ALONG.tip, LEFT)], follow: .5, end: IN, tag: '押込', text: '左の人差し指の上側で、左側面の奥を押し込む<br>指は押し込んだまま残す' },
+      { w: 0, keep: CURL },
+      { w: 1, by: [f('L', 'index', CURL.tip, LEFT)], nail: true, follow: .25, end: IN, tag: 'つめ', text: '左の人差し指のつめで、左側面から奥へ押し出す<br>指は出したまま残す' },
       { w: 1, keep: IN, note: '左の人差し指は残したまま' },
       { w: 0, keep: IN, by: [f('R', 'index', [1, 1, -1.5], BACK)], text: '右の人差し指で、奥から手前へ引く<br>左の人差し指は残したまま' },
       { w: 0, keep: IN, note: '左の人差し指は残したまま' },
@@ -141,17 +141,17 @@
       const home = rest(hand, finger, w0);
       const moving = step.wrist !== hand && m.layers.includes(layerOf(home.tip, m.axis));
       const k = step.by.findIndex(b => b.hand === hand && b.finger === finger);
-      if (k < 0 && step.keep && hand === 'L' && finger === 'index') { out.push({ ...home, tip: step.keep.tip, n: step.keep.n, up: moving ? 1 : 0, state: 'hold', firm: !moving }); continue; }
+      if (k < 0 && step.keep && hand === 'L' && finger === 'index') { out.push({ ...home, tip: step.keep.tip, n: step.keep.n, nail: step.keep.nail, up: moving ? 1 : 0, state: 'hold', firm: !moving }); continue; }
       if (k < 0) {
         const r = rest(hand, finger, lerp(w0, w1, e));
         out.push({ ...r, up: moving ? 1 : 0, state: moving ? 'lift' : step.wrist === hand ? 'turn' : 'hold' });
         continue;
       }
       const FOLLOW = followOf(step), parts = step.together ? 1 : step.by.length, t = e * parts - (step.together ? 0 : k), b = step.by[k];
-      const at = (angle, up, heat) => ({ ...home, tip: Cube.rotate(b.tip, m.axis, angle), n: Cube.rotate(b.n, m.axis, angle), up, heat, state: 'push' });
+      const at = (angle, up, heat) => ({ ...home, tip: Cube.rotate(b.tip, m.axis, angle), n: Cube.rotate(b.n, m.axis, angle), up, heat, nail: step.nail, state: 'push' });
       if (t < 0) out.push({ ...at(0, Math.min(1, -t / .3), Math.max(0, 1 + t / .3)), state: 'lift' }); // 出番待ち
       else if (t <= FOLLOW) out.push(at(total / parts * t, 0, 1));
-      else if (step.end) out.push(mixFinger(at(total * FOLLOW, 0, 1), { ...home, ...step.end, up: 0, state: 'hold', firm: true }, ease((t - FOLLOW) / (1 - FOLLOW))));
+      else if (step.end) out.push(mixFinger(at(total * FOLLOW, 0, 1), { ...home, ...step.end, up: 0, nail: false, state: 'hold', firm: true }, ease((t - FOLLOW) / (1 - FOLLOW))));
       // 続けて引くとき、先の指はその手が終わるまで外に逃がしておく（次の構えに移るときに戻る）
       else if (k < parts - 1) out.push({ ...mixFinger(at(total / parts * FOLLOW, 0, 1), at(total / parts * .7, 1, 0), ease(Math.min(1, (t - FOLLOW) / .28))), state: 'lift' });
       else out.push(mixFinger(at(total / parts * FOLLOW, 0, 1), { ...home, up: moving ? 1 : 0, state: moving ? 'lift' : 'hold' }, ease(Math.min(1, (t - FOLLOW) / (1 - FOLLOW)))));

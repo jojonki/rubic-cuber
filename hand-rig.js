@@ -51,8 +51,10 @@
     return out;
   }
   // 指の腹(面に触れる点)と、その向き
-  const pad = (joints, f) => {
+  // nail=true なら、つめの面
+  const pad = (joints, f, nail) => {
     const T = joints[f === 'thumb' ? 'thumb-tip' : `${f}-finger-tip`], q = f === 'thumb' ? .5 : .37;
+    if (nail) return { p: mv(T.r, [0, .24 * SCALE / 47.37, .3]).map((v, i) => v + T.p[i]), n: [T.r[1], T.r[4], T.r[7]] };
     return { p: mv(T.r, [0, -q * SCALE / 47.37, .12]).map((v, i) => v + T.p[i]), n: [-T.r[1], -T.r[4], -T.r[7]] };
   };
 

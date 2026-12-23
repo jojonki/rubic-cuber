@@ -26,7 +26,7 @@ const sweepDist = (p, s) => {
 function residuals(x, job) {
   const J = solve(x), out = [];
   for (const [f, t] of Object.entries(job.touch)) {
-    const c = pad(J, f);
+    const c = pad(J, f, t.nail);
     for (let i = 0; i < 3; i++) out.push((c.p[i] - t.p[i]) * t.w);
     out.push(Math.max(0, .8 - c.n.reduce((s, v, i) => s - v * t.n[i], 0)) * (t.a ?? 1.6));
   }
@@ -97,7 +97,7 @@ const gripFor = pinkyWeight => {
 };
 const GRIP = { R: gripFor(0), L: gripFor(4) };
 const report = (name, s, touch) => {
-  const J = solve(s.x), e = Object.entries(touch).filter(([, t]) => t.w > 3).map(([f, t]) => `${f}:${Math.hypot(...pad(J, f).p.map((v, i) => v - t.p[i])).toFixed(2)}`);
+  const J = solve(s.x), e = Object.entries(touch).filter(([, t]) => t.w > 3).map(([f, t]) => `${f}:${Math.hypot(...pad(J, f, t.nail).p.map((v, i) => v - t.p[i])).toFixed(2)}`);
   console.log(name.padEnd(30), 'cost', s.cost.toFixed(2), e.join(' '));
 };
 const restTouch = Object.fromEntries(rest.map(f => [f.finger, { p: f.tip, n: f.n, w: W[f.finger] }]));
@@ -120,12 +120,16 @@ for (const alg of algs) for (const step of Fingers.plan(Cube.parse(alg))) for (c
     for (const f of now) {
       const tip = f.tip.map((v, i) => v + f.n[i] * f.up * .55), sgn = v => hand === 'L' ? flip(v) : v;
       if (f.heat > .99) pusher = f.finger;
-      touch[f.finger] = { p: sgn(tip), n: sgn(f.n), w: f.heat > .99 || f.firm ? 12 : f.up > .5 ? 2.5 : f.finger === 'pinky' ? 3 : W[f.finger], a: f.up > .5 || f.finger === 'pinky' ? .3 : 1.6 };
+      touch[f.finger] = { p: sgn(tip), n: sgn(f.n), w: f.heat > .99 || f.firm ? 12 : f.up > .5 ? 2.5 : f.finger === 'pinky' ? 3 : W[f.finger], a: f.up > .5 || f.finger === 'pinky' ? .3 : 1.6, nail: !!f.nail };
     }
     const m = step.move, angle = m.dir * m.times * Math.PI / 2 * e * (hand === 'L' && m.axis !== 0 ? -1 : 1), sweep = { axis: m.axis, lo: Math.min(...m.layers) - .5, hi: Math.max(...m.layers) + .5 };
     if (m.axis === 0 && hand === 'L') [sweep.lo, sweep.hi] = [-sweep.hi, -sweep.lo];
     const job = { touch, from: base, wristPos: 2.2, wristRot: 3, stay: 1, pusher, sweep: e > 0 && e < 1 ? sweep : null, turn: { ...sweep, angle } };
-    const a = optimize(prev, job, 80), b = optimize(base, job, 80), tight = a.cost < b.cost * 1.15 ? a : b;
+    const a = optimize(prev, job, 80), b = optimize(base, job, 80); let tight = a.cost < b.cost * 1.15 ? a : b;
+    if (now.some(f => f.nail)) { // つめで押す: 指を深く曲げた形から探す
+      const x0 = base.slice(); x0.splice(SLOT.index, 4, 0, 0, 100, 60);
+      const c = optimize(x0, job, 200); if (c.cost < tight.cost) tight = c;
+    }
     // 届きにくいときは、実際と同じように手ごと少しずらし、指の腹でなく指先や側面が当たるのも許す
     let s = tight;
     if (tight.cost > 9) {
