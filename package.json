@@ -5,7 +5,11 @@
   "scripts": {
     "test": "node test.js",
     "hands": "node tools/solve-hands.mjs",
-    "build": "esbuild tools/three-entry.mjs --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=vendor/three.js"
+    "build": "esbuild tools/three-entry.mjs --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=vendor/three.js",
+    "deploy": "sh tools/deploy.sh"
   },
-  "devDependencies": { "esbuild": "0.28.2", "three": "0.170.0" }
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.170.0"
+  }
 }
