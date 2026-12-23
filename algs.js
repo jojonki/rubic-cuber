@@ -7,7 +7,7 @@
     { id: 'sledge', name: 'スレッジハンマー', short: 'スレッジ', alg: "R' F R F'",
       note: '右を下げてから、手前の面を回して、戻す。セクシーの直後によく続く。' },
     { id: 'sune', name: 'スーン', short: 'スーン', alg: "R U R' U R U2 R'", pattern: 'sune',
-      note: '右を上げ下げしながら、上の段はずっと左へ回すだけ。最後だけ U2。' },
+      note: '右を上げ下げしながら、上の段は左の人差し指 → 右の人差し指。最後の U2 は、のばしておいた左の人差し指と中指で半回転。' },
     { id: 'anti', name: 'アンチスーン', short: 'アンチスーン', alg: "R U2 R' U' R U' R'", pattern: 'antisune',
       note: 'スーンを逆から回す動き。最初に U2、あとは上の段を右へ。' },
     { id: 'rsexy', name: '逆セクシー', short: '逆セクシー', alg: "U R U' R'",

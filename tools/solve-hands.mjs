@@ -120,7 +120,7 @@ for (const alg of algs) for (const step of Fingers.plan(Cube.parse(alg))) for (c
     for (const f of now) {
       const tip = f.tip.map((v, i) => v + f.n[i] * f.up * .55), sgn = v => hand === 'L' ? flip(v) : v;
       if (f.heat > .99) pusher = f.finger;
-      touch[f.finger] = { p: sgn(tip), n: sgn(f.n), w: f.heat > .99 ? 12 : f.up > .5 ? 2.5 : f.finger === 'pinky' ? 3 : W[f.finger], a: f.up > .5 || f.finger === 'pinky' ? .3 : 1.6 };
+      touch[f.finger] = { p: sgn(tip), n: sgn(f.n), w: f.heat > .99 || f.firm ? 12 : f.up > .5 ? 2.5 : f.finger === 'pinky' ? 3 : W[f.finger], a: f.up > .5 || f.finger === 'pinky' ? .3 : 1.6 };
     }
     const m = step.move, angle = m.dir * m.times * Math.PI / 2 * e * (hand === 'L' && m.axis !== 0 ? -1 : 1), sweep = { axis: m.axis, lo: Math.min(...m.layers) - .5, hi: Math.max(...m.layers) + .5 };
     if (m.axis === 0 && hand === 'L') [sweep.lo, sweep.hi] = [-sweep.hi, -sweep.lo];

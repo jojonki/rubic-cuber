@@ -92,6 +92,7 @@ for (const f of Fingers.grip()) if (f.finger !== 'pinky') {
   assert(Math.hypot(...p.map((v, i) => v - f.tip[i])) < .1, `${f.hand}${f.finger} が面から離れている`);
 }
 const sune = Fingers.plan(parse("R U R' U R U2 R'"));
-assert.equal(sune[0].w, -1); // 右の親指は下から
-assert.deepEqual(sune.filter(p => p.by.length).map(p => p.by.map(b => b.hand + b.finger).join()), ['Rindex', 'Lindex', 'Rindex,Rmiddle']);
+assert.deepEqual(sune.map(p => p.w), [0, 1, 1, 0, 0, 1, 1]); // 右手は手前と奥を持って始め、持ちかえない
+assert.deepEqual(sune.filter(p => p.by.length).map(p => p.by.map(b => b.hand + b.finger).join()), ['Lindex', 'Rindex', 'Lindex,Lmiddle']);
+assert.equal(sune[5].move.dir, 1); // U2 は左の指で引く向き
 console.log(`OK: ${Algs.PATTERNS.length}パターン`);
