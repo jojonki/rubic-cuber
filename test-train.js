@@ -13,13 +13,31 @@ for (const p of Train.ITEMS) {
   const s = Train.startOf(p), rest = (p.after || []).map(c => c.m).join(' ');
   assert.equal(key(run(s, [Train.algOf(p), rest].join(' ').trim())), done, p.id);
   if (p.step >= 2) for (const k of s) if (k.home[1] < 0) assert.deepEqual([k.pos, k.n], [k.home, k.homeN], p.id + ': 完全1面が崩れている');
-  for (const st of Fingers.plan(parse(Train.algOf(p)), 2)) for (const e of [0, .3, .7, 1])
+  const plan = Fingers.plan(parse(Train.algOf(p)), 2);
+  assert(plan || p.id === 't1-all', p.id + ': 指使いがない'); // 持ちかえ（y）を含む通しは、キューブだけで見せる
+  for (const st of plan || []) for (const e of [0, .3, .7, 1])
     assert(Object.values(Fingers.hands(st, e)).every(h => h.pose && h.pose.every(Number.isFinite)), p.id + ': 手の姿勢がない');
   const go = p.next && p.next[0].startsWith('#/play/') && item(p.next[0].slice(7));
   if (go) assert.equal(key(run(s, Train.algOf(p))), key(Train.startOf(go)), p.id + ': 次の手順につながらない');
 }
 // 絵の向き: 完成形では6面とも、4枚が1枚の絵になる
 for (const k of Train.solved()) assert.deepEqual(Train.art(k).up.map(Math.round), Train.FACES[k.color].up);
+
+// STEP 1 の絵: 囲んだ場所に、説明しているパーツが本当にいること
+const whereIs = (s, i) => s.find(k => String(k.home) === String(Train.HOMES[i - 1]) && k.color === 'white');
+for (const g of Train.GUIDE) for (const p of g.panels) {
+  const v = Train.panelView(p), DOWN = '0,-1,0';
+  assert.equal(String(whereIs(v.state, 1).n), DOWN);
+  for (let i = 1; i < p.lit; i++) assert.equal(String(whereIs(v.state, i).n), DOWN, p.cap); // 前に入れたパーツは崩れない
+  if (p.ok) for (let i = 1; i <= p.lit; i++) { const k = whereIs(v.state, i); assert.equal(String(k.n), DOWN, p.cap); assert.equal(k.pos[1], -1, p.cap); }
+  if (v.mark && !p.cap.includes('ここ<br>')) assert.equal(String(whereIs(v.state, p.lit).pos), String(v.mark.pos), p.cap);
+  if (v.hint) assert.equal(v.hint.name, p.cap.includes('右の面を手前') ? 'y' : p.cap.includes('上の段') ? 'U' : p.n === 1 ? "R'" : 'R', p.cap);
+}
+{ // 説明に出てくる色
+  const s = n => Train.panelView({ n, lit: 1 }).state, D = [-1, -1, 1];
+  assert.equal(at(s(0), D, F), 'blue'); assert.equal(at(s(11), D, F), 'red'); assert.equal(at(s(10), D, F), at(s(10), [1, -1, 1], F));
+  assert.equal(key(s(34)).length, done.length);
+}
 
 // 説明どおりの向きから始まること
 for (const [id, ...list] of [['t2-one', [FR, U], [FL, L]], ['t2-one-4', [FR, U], [FL, F]], ['t2-side', [FR, U], [BR, U], [FL, L]], ['t2-side-2', [FR, U], [BR, U], [FL, F]],

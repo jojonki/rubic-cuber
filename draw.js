@@ -59,7 +59,7 @@
   // 正面から見た3x3に、動く層と向きを描いたアイコン
   function glyph(name) {
     const f = name[0], prime = name.includes("'"), dbl = name.includes('2');
-    const cols = { R: [2], L: [0], M: [1], r: [1, 2] }[f], rows = { U: [0], D: [2] }[f];
+    const cols = { R: [2], L: [0], M: [1], r: [1, 2] }[f], rows = { U: [0], D: [2], y: [0, 1, 2] }[f];
     let cells = '', arrow;
     for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
       const on = cols ? cols.includes(x) : rows ? rows.includes(y) : true;
@@ -70,7 +70,7 @@
       const up = (f === 'R' || f === 'r') !== prime, x = 7.5 + 10 * (cols[0] + cols[cols.length - 1]) / 2;
       arrow = `<path class="line" d="M${x} ${up ? 29 : 6}V${up ? 11 : 24}"/>` + head(x, up ? 8 : 27, up ? 0 : 180) + (dbl ? head(x, up ? 14.5 : 20.5, up ? 0 : 180) : '');
     } else if (rows) {
-      const right = (f === 'D') !== prime, y = 7.5 + 10 * rows[0];
+      const right = (f === 'D') !== prime, y = 7.5 + 10 * rows[rows.length >> 1];
       arrow = `<path class="line" d="M${right ? 6 : 29} ${y}H${right ? 24 : 11}"/>` + head(right ? 27 : 8, y, right ? 90 : -90) + (dbl ? head(right ? 20.5 : 14.5, y, right ? 90 : -90) : '');
     } else {
       const arc = '<path class="line" d="M10.4 24.6A10 10 0 1 1 24.6 24.6"/>' + head(23.4, 25.8, 222) + (dbl ? head(27.2, 19.6, 195) : '');
@@ -82,6 +82,8 @@
 
   // 1手分の立体図。動く層だけ色をつけて矢印を重ねる。HTMLに置いたあと mountMoves で描く
   const moveFigure = (name, size = 3) => `<canvas class="mini" data-move="${name}" data-size="${size}" aria-hidden="true"></canvas>`;
+  // STEP 1 の説明の絵。g-p = train.js の GUIDE の g 番目の p 枚目
+  const panelFigure = (g, p) => `<canvas class="mini" data-panel="${g}-${p}" aria-hidden="true"></canvas>`;
   // トレインキューブの置き方の図。id は train.js の ITEMS
   const trainFigure = id => `<canvas class="mini" data-train="${id}" aria-hidden="true"></canvas>`;
   const gripFigure = back => `<canvas class="mini" data-grip="${back ? 'back' : 'front'}" aria-hidden="true"></canvas>`;
@@ -102,11 +104,17 @@
       v.draw();
       return v;
     });
-    return () => [...grips, ...views, ...trains].forEach(v => v.destroy());
+    const panels = [...el.querySelectorAll('canvas[data-panel]')].map(c => {
+      const [g, i] = c.dataset.panel.split('-'), p = Train.panelView(Train.GUIDE[g].panels[i]), v = new CubeView(c, 1, p.below ? BELOW_VIEW : undefined, 2);
+      Object.assign(v, p); v.draw();
+      return v;
+    });
+    return () => [...grips, ...views, ...trains, ...panels].forEach(v => v.destroy());
   }
 
   const HOME_VIEW = { yaw: -0.52, pitch: 0.56 };
   const BACK_VIEW = { yaw: Math.PI - 0.52, pitch: 0.5 }; // 奥・左・上が見える
+  const BELOW_VIEW = { yaw: -0.52, pitch: -0.72 }; // 手前・右・下が見える
   const CAM = 9;
 
   // 層に沿う矢印の道すじ（時計回りの R/U/F の向き）
@@ -180,7 +188,7 @@
         }
         if (two) for (const k of this.state) {
           if (k.pos[axis] !== l) continue;
-          const off = this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]), no = Train.dim(k, this.step);
+          const off = this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]), no = this.lit ? !this.lit(k) : Train.dim(k, this.step);
           const at = k.pos.map((v, i) => v * .75 + k.n[i] * .76);
           face(at, k.n, .68, .68, off ? '#b4bbc2' : no ? COLORS.dim : Train.FACES[k.color].bg, .08);
           if (off || no || this.focus) continue;
@@ -193,7 +201,23 @@
           face(k.pos.map((v, i) => v + k.n[i] * 0.51), k.n, 0.43, 0.43,
             this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]) ? '#b4bbc2' : colorOf(k, this.step), 0.16);
       }
+      if (this.mark) this.drawMark(this.mark, eye);
       if (this.hint && !this.turn) this.drawHint(this.hint);
+    }
+    // 2×2 のパーツ1つ（n があればその1面だけ）を枠で囲む。入ったときは緑、それ以外はピンク
+    drawMark({ pos, n }, eye) {
+      const c = this.ctx, faces = n ? [n] : [0, 1, 2].map(a => [0, 1, 2].map(i => i === a ? pos[i] : 0)), paths = [];
+      for (const f of faces) {
+        const at = pos.map((v, i) => f[i] ? f[i] * 1.52 : v * .75);
+        if (f.reduce((s, x, i) => s + x * (eye[i] - at[i]), 0) <= 0) continue;
+        const [u, v] = [0, 1, 2].filter(i => !f[i]);
+        paths.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const p = at.slice(); p[u] += i * .72; p[v] += j * .72; return this.project(p); }));
+      }
+      c.lineJoin = 'round';
+      for (const [color, w] of [['#fff', .3], [this.ok ? '#0a9d3c' : '#f0267f', .15]]) for (const q of paths) {
+        c.beginPath(); q.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath();
+        c.strokeStyle = color; c.lineWidth = w * this.scale; c.stroke();
+      }
     }
     // 次に動かす層に沿って矢印を描く
     drawHint(m) {
@@ -201,6 +225,7 @@
       // 裏側の図では、そこから見える奥・左・上の面に沿わせる
       const base = arrowPath(m.axis, this.home === BACK_VIEW);
       for (const layer of m.layers) {
+        if (this.size === 2 && !layer) continue;
         const l = this.size === 2 ? layer * .75 : layer;
         // axis0: (y,z) 手前を上がって奥へ / axis1: (x,z) 右奥から手前左へ / axis2: (x,y) 上から右へ
         let pts = base.map(([a, b]) => m.axis === 0 ? [l, a, b] : m.axis === 1 ? [a, l, b] : [a, b, l]);
@@ -227,5 +252,5 @@
     }
   }
 
-  root.Draw = { topView, trainTop, trainFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW, HOME_VIEW, COLORS, colorOf, arrowPath };
+  root.Draw = { topView, trainTop, trainFigure, panelFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW, HOME_VIEW, COLORS, colorOf, arrowPath };
 })(window);

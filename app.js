@@ -1,6 +1,6 @@
 (function () {
   const { TRIGGERS, STEPS, PATTERNS, MOVE_TEXT, describe, algOf } = Algs;
-  const { topView, trainTop, trainFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW } = Draw;
+  const { topView, trainTop, trainFigure, panelFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW } = Draw;
   const view = document.getElementById('view'), nav = document.getElementById('nav');
   let cleanup = null, lastBrowse = '#/step/1';
 
@@ -103,14 +103,10 @@
       <ol class="flow three">${[['1', '白の完全1面', '白い面と、そのまわりの側面をそろえる', 't2-side'], ['2', '上の面を黒に', '踏切の黒を全部上に向ける', 't3-left'], ['3', '上の側面', '残りの側面をそろえて完成', '']].map(([n, t, d, id]) =>
         `<li><a href="#/train/${n}">${trainFigure(id)}<span><small>STEP ${n}</small><strong>${t}</strong><small>${d}</small></span></a></li>`).join('')}</ol>
       <p class="note">図は、そのSTEPが終わったときの形。解き方は<a class="link" href="https://www.daaokacubeblog.com/4151/" target="_blank" rel="noopener">だーおかキューブ教室の2×2攻略法</a>をもとにしている。</p>`,
-    () => `<header class="ask"><p>STEP 1・白（N700S）を下にそろえる</p><h1>白のパーツを4つ集める</h1><p class="look">1つずつ右下に運んで、入るまでセクシームーブをくり返す。</p></header>
-      <ol class="todo">
-        <li><b>1つ目を決める</b>白のパーツをどれか1つ選び、白を下にして左手前の下に置く。</li>
-        <li><b>2つ目を右下へ</b>1つ目の手前の色を見て、「白とその色」を持つパーツを探す。右の列と上の段だけを回して、右手前の下へ運ぶ。向きは気にしない。<small>左奥の下にあるときは、先に奥の面を1回まわして動かす。</small></li>
-        <li><b>セクシームーブを2回か4回</b>白が下を向き、手前の色が2つそろったら止める。</li>
-        <li><b>3つ目</b>キューブごと持ちかえて、右の面を手前にする。2と3をくり返す。</li>
-        <li><b>4つ目</b>もう一度、右の面を手前に持ちかえる。最後の白が上の段にあれば、上の段を回して右手前へ。そこから<b class="in">セクシームーブを1〜5回</b>。</li>
-      </ol>
+    () => `<header class="ask"><p>STEP 1・白（N700S）を下にそろえる</p><h1>白のパーツを4つ集める</h1><p class="look">1つずつ右下に運んで、入るまでセクシームーブをくり返す。灰色のパーツは無視。</p></header>
+      <ol class="todo comic">${Train.GUIDE.map((g, i) => `<li><b>${g.title}</b>${g.text}
+        <div class="panels" style="--n:${g.panels.length}">${g.panels.map((p, k) => `<figure${p.ok ? ' class="ok"' : ''}>${panelFigure(i, k)}<figcaption>${p.cap}</figcaption></figure>`).join('')}</div>${g.small ? `<small>${g.small}</small>` : ''}</li>`).join('')}</ol>
+      <a class="open whole" href="#/play/t1-all">1〜5を通しで動かして見る</a>
       <h2 class="lead">白の向きで、回数がわかる</h2><p class="look">入れたいパーツだけを見る。数えなくても、入るまでくり返せばOK。</p>
       ${trainTiles(1)}
       <a class="skip" href="#/train/2"><span>白い面と、まわりの側面がそろった</span><b>STEP 2 へ</b></a>
@@ -160,7 +156,7 @@
       <section class="hold">${it.step ? topView(it.start, it.step) : it.train > 1 ? trainTop(it.start, it.train) : ''}<div>${it.hold ? `<small>持つ向き<a class="help" href="#/moves">記号の読み方</a></small><p>${it.hold}</p>` : ''}${it.tip ? `<p class="tip">${it.tip}</p>` : ''}</div></section>
       <div class="stage"><figure><canvas role="img" aria-label="自分側から見た立体キューブ。押すと次の手へ、なぞると見る角度が変わる"></canvas><figcaption><span>左手</span>自分側から<span>右手</span></figcaption></figure><figure class="behind"><canvas role="img" aria-label="裏側から見た立体キューブと指"></canvas><figcaption><span>右手</span>裏側から<span>左手</span></figcaption></figure></div>
       <section class="now" aria-live="polite"></section>
-      <ol class="seq${long ? ' long' : ''}">${it.chunks.map(c => `<li class="chunk${c.t ? ' named' : ''}">${c.t ? `<small>${chunkName(c)}</small>` : ''}<div>${c.m.split(' ').map(m => { i++; return `<button data-i="${i}" aria-label="${i + 1}手目 ${m}">${m}</button>`; }).join('')}</div></li>`).join('')}</ol>
+      <ol class="seq${long ? ' long' : ''}">${it.chunks.map(c => `<li class="chunk${c.t ? ' named' : ''}">${chunkName(c) ? `<small>${chunkName(c)}</small>` : ''}<div>${c.m.split(' ').map(m => { i++; return `<button data-i="${i}" aria-label="${i + 1}手目 ${m}">${m}</button>`; }).join('')}</div></li>`).join('')}</ol>
       <footer class="controls">
         <div class="opts"><button data-act="hands"></button><button data-act="slow"></button><button data-act="loop"></button></div>
         <div class="main"><button data-act="prev" aria-label="1手もどす">◀︎</button><button data-act="play"></button><button data-act="next" class="primary">次の手</button></div>

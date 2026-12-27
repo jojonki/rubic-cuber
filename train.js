@@ -26,6 +26,8 @@
     { id: 't-sexy', step: 0, name: 'セクシームーブ', chunks: [sexy], tip: '上、左、下、右。6回くり返すと元に戻る。' },
     { id: 't-var', step: 0, name: '変形セクシームーブ', chunks: [vari], tip: 'セクシームーブを手前の面（F と F\'）ではさみ、最後に上の段を右へ。' },
 
+    { id: 't1-all', step: 1, part: true, name: '1面を通しで見る', hold: '1つ目の白を、左手前の下に置いた所から', tip: '灰色のパーツは気にしなくていい。', chunks: [
+      { label: '2つ目を右下へ', m: "U R'" }, ...times(sexy, 2), { label: '持ちかえ', m: 'y' }, { label: '3つ目', m: 'R' }, ...times(sexy, 4), { label: '持ちかえ', m: 'y' }, { label: '4つ目', m: 'U' }, sexy] },
     { id: 't1-down-right', step: 1, group: '右下にあるとき', name: '白が右を向く', count: 'セクシー ×2', hold: '入れたいパーツは右下。白が右を向いている', chunks: times(sexy, 2) },
     { id: 't1-down-front', step: 1, group: '右下にあるとき', name: '白が手前を向く', count: 'セクシー ×4', hold: '入れたいパーツは右下。白が手前を向いている', chunks: times(sexy, 4) },
     { id: 't1-up-right', step: 1, group: '右上にあるとき', name: '白が右を向く', count: 'セクシー ×1', hold: '入れたいパーツは右上。白が右を向いている', chunks: times(sexy, 1) },
@@ -53,6 +55,32 @@
     { id: 't3-none-2', step: 3, part: true, name: '3面目がそろわない（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [...times(vari, 3), { m: 'U' }], after: [...swap, ...half],
       tip: '上の段を回すと、3つ目の面がそろう。それを左にして、もう1周。', next: ['#/play/t3-left', '「3面目がそろう」へ'] },
   ];
+  // STEP 1 の説明の絵。t1-all の流れを、n手目まで進めた所で切り出す
+  //   lit = 色をつける白のパーツ（何個目か）, mark = 囲む場所（[位置, 面] なら1面だけ）, move = 次に回す矢印を出す, below = 下からのぞいた図
+  const DFL = [-1, -1, 1], DFR = [1, -1, 1], UFR = [1, 1, 1], UBR = [1, 1, -1], DBR = [1, -1, -1];
+  const HOMES = [[1, -1, -1], [-1, -1, -1], [-1, -1, 1], [1, -1, 1]]; // 1〜4個目のパーツの完成位置
+  const GUIDE = [
+    { title: '1つ目を決める', text: '白のパーツならどれでもいい。左手前の下に置いて、ここを動かさないように進める。', panels: [
+      { n: 0, lit: 1, mark: DFL, cap: '左手前の下に置く' }, { n: 0, lit: 1, mark: [DFL, [0, -1, 0]], below: true, cap: '下から見ると<br>白が下向き' }] },
+    { title: '2つ目を右下へ運ぶ', text: '右の列と上の段だけを回す。白の向きは気にしない。', small: '探すパーツが左奥の下にあるときは、先に奥の面を1回まわして動かす。', panels: [
+      { n: 0, lit: 1, mark: [DFL, [0, 0, 1]], cap: '手前の色を見る<br>（この図では青）' }, { n: 0, lit: 2, mark: UBR, move: true, cap: '「白と青」を探して<br>上の段を回す' },
+      { n: 1, lit: 2, mark: UFR, move: true, cap: '右の列を下へ' }, { n: 2, lit: 2, mark: DFR, cap: '右手前の下に着いた' }] },
+    { title: '入るまでセクシームーブ', text: '2回か4回で必ず入る。途中で上に行っても、そのまま続ける。', panels: [
+      { n: 2, lit: 2, mark: DFR, cap: 'はじめ<br>白が横を向いている' }, { n: 6, lit: 2, mark: 2, cap: '1回目<br>まだ上にいる' }, { n: 10, lit: 2, mark: DFR, ok: true, cap: '2回目で入った<br>手前の青が2つそろう' }] },
+    { title: '3つ目：持ちかえて、同じことをする', text: 'キューブごと回して右の面を手前にすると、右下がまた空く。', panels: [
+      { n: 10, lit: 2, move: true, cap: 'キューブごと回して<br>右の面を手前へ' }, { n: 11, lit: 2, mark: DFR, cap: '次に入れるのはここ<br>左下の色は黄' },
+      { n: 11, lit: 3, mark: DBR, move: true, cap: '「白と黄」を探して<br>右下へ運ぶ' }, { n: 28, lit: 3, mark: DFR, ok: true, cap: 'セクシームーブ<br>4回で入った' }] },
+    { title: '4つ目：右上から入れる', text: 'もう一度持ちかえる。最後の白は、上の段にあれば右手前へ。もう右下にあるなら、そのまま始める。', panels: [
+      { n: 28, lit: 3, move: true, cap: 'もう一度<br>右の面を手前へ' }, { n: 29, lit: 4, mark: UBR, move: true, cap: '最後の白を<br>上の段で右手前へ' },
+      { n: 30, lit: 4, mark: UFR, cap: 'ここからセクシームーブ<br>1〜5回' }, { n: 34, lit: 4, ok: true, cap: '入った<br>横の色も2つずつそろう' }, { n: 34, lit: 4, below: true, ok: true, cap: '下から見ると<br>N700Sが完成' }] },
+  ];
+  function panelView(p) {
+    const moves = Cube.parse(algOf(ITEMS.find(x => x.id === 't1-all'))), state = Cube.apply(startOf(ITEMS.find(x => x.id === 't1-all')), moves.slice(0, p.n));
+    const lit = HOMES.slice(0, p.lit).map(String);
+    // mark が数字なら、そのパーツがいまいる場所を囲む
+    const mark = typeof p.mark === 'number' ? state.find(k => String(k.home) === String(HOMES[p.mark - 1])).pos : p.mark;
+    return { state, lit: k => lit.includes(String(k.home)), mark: mark && (Array.isArray(mark[0]) ? { pos: mark[0], n: mark[1] } : { pos: mark }), ok: !!p.ok, hint: p.move ? moves[p.n] : null, below: !!p.below };
+  }
   const algOf = p => p.chunks.map(c => c.m).join(' ');
   const solved = () => Cube.solved().filter(k => k.pos.every(v => v)); // 2×2 は、3×3 の角だけ
   const startOf = p => Cube.apply(solved(), Cube.invert(Cube.parse([p, { chunks: p.after || [] }].map(algOf).join(' ').trim())));
@@ -112,5 +140,5 @@
   const sheet = color => sheets[color] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = SIZE; paint(color, c.getContext('2d')); return c; })();
   const url = color => (sheet(color).url ||= sheet(color).toDataURL());
 
-  root.Train = { SEXY, VAR, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, sheet, url, SIZE };
+  root.Train = { SEXY, VAR, GUIDE, HOMES, panelView, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, sheet, url, SIZE };
 })(typeof window === 'undefined' ? globalThis : window);

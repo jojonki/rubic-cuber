@@ -138,6 +138,7 @@
       const E = 1.53, back = this.home === Draw.BACK_VIEW;
       const base = Draw.arrowPath(m.axis, back);
       for (const layer of m.layers) {
+        if (this.size === 2 && !layer) continue;
         const l = this.size === 2 ? layer * .75 : layer;
         let pts = base.map(([a, b]) => m.axis === 0 ? V(l, a, b) : m.axis === 1 ? V(a, l, b) : V(a, b, l));
         if (m.dir > 0) pts.reverse();

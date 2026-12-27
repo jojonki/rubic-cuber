@@ -214,6 +214,22 @@ main > h2 { margin: 20px 0 8px; }
 .todo b { display: block; font-size: 16px; }
 .todo b.in { display: inline; font-size: inherit; }
 .todo small { display: block; margin-top: 4px; font-size: 13px; }
+/* STEP 1 の絵つき説明: 左から右へ、矢印でつながるコマ */
+.todo.comic { max-width: none; gap: 12px; }
+.panels { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 170px)); gap: 6px 22px; margin-top: 10px; }
+.panels figure { position: relative; }
+.panels figure + figure::before { content: ""; position: absolute; left: -17px; top: calc(min(50%, 85px) - 12px); border: 9px solid transparent; border-left: 11px solid var(--sub); border-right: 0; }
+.panels figcaption { margin-top: 2px; font-size: 13px; line-height: 1.4; text-align: center; }
+.panels .ok figcaption { font-weight: 700; }
+.whole { display: inline-block; margin-top: 14px; }
+@media (max-width: 700px) {
+  .todo.comic li { padding: 12px 12px 14px; }
+  .todo.comic li::before { left: 14px; }
+  .todo.comic li > b { padding-left: 26px; }
+  .panels { clear: both; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; }
+  .panels figure:nth-child(odd)::before { display: none; }
+}
+
 /* 長い手順は、くり返しの区切りが見えるように詰めて並べる */
 .seq.long button { min-width: 26px; height: 34px; padding: 0 2px; font-size: 17px; }
 .seq.long .chunk small { font-size: 11px; }

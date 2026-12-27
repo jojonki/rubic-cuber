@@ -100,6 +100,7 @@
     r: ['右の2列', '上へ', '下へ'], f: ['手前の2層', '時計回り', '反時計回り'],
   };
   function describe(name) {
+    if (name === 'y') return { what: 'キューブごと、右の面を手前に' };
     const [layer, cw, ccw] = MOVE_TEXT[name[0]];
     return { what: `${layer}を${name.includes('2') ? '半回転' : name.includes("'") ? ccw : cw}` };
   }
