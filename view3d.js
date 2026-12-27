@@ -14,6 +14,13 @@
   const SEAM = (() => { const m = new Map(), id = new Uint16Array(COUNT); for (let i = 0; i < COUNT; i++) { const k = [0, 1, 2].map(a => MESH.position[i * 3 + a].toFixed(3)).join(); if (!m.has(k)) m.set(k, i); id[i] = m.get(k); } return id; })();
 
   const roundRect = (() => { const s = new THREE.Shape(), a = .43, r = .1; s.moveTo(-a + r, -a); s.lineTo(a - r, -a); s.quadraticCurveTo(a, -a, a, -a + r); s.lineTo(a, a - r); s.quadraticCurveTo(a, a, a - r, a); s.lineTo(-a + r, a); s.quadraticCurveTo(-a, a, -a, a - r); s.lineTo(-a, -a + r); s.quadraticCurveTo(-a, -a, -a + r, -a); return new THREE.ShapeGeometry(s, 3); })();
+  // 2×2: 絵の面ごとに1枚の画像を使い、ステッカーは4分の1ずつ切り出す
+  const trainMap = color => (Train.FACES[color].map ||= (() => { const t = new THREE.CanvasTexture(Train.sheet(color)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })());
+  const quarter = (col, row) => {
+    const g = roundRect.clone().scale(1.52, 1.52, 1), p = g.attributes.position, uv = [];
+    for (let i = 0; i < p.count; i++) uv.push((p.getX(i) / 1.32 + .5 + col) / 2, (p.getY(i) / 1.32 + .5 + 1 - row) / 2);
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+  };
   const labelTexture = (() => {
     const memo = {};
     return (text, on) => memo[text + on] ||= (() => {
@@ -106,20 +113,20 @@
   }
 
   class View3D {
-    constructor(canvas, step, home) {
+    constructor(canvas, step, home, size = 3) {
       this.canvas = canvas; this.step = step; this.home = home || Draw.HOME_VIEW; this.view = { ...this.home };
-      this.state = Cube.solved(); this.turn = null; this.hint = null; this.hands = null;
+      this.size = size; const two = size === 2; this.state = two ? Train.solved() : Cube.solved(); this.turn = null; this.hint = null; this.hands = null;
       const r = this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
       r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
       const s = this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(24, 1, 1, 100);
       s.add(new THREE.HemisphereLight('#ffffff', '#b9a99c', 2.1));
       const sun = this.sun = new THREE.DirectionalLight('#fff', 2.1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
       Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 50 }); s.add(sun, sun.target);
-      // キューブ: 層ごとに回せるよう、27個の黒い箱と54枚のステッカー
+      // キューブ: 層ごとに回せるよう、27個の黒い箱と54枚のステッカー（2×2 は8個と24枚）
       this.layer = new THREE.Group(); this.fixed = new THREE.Group(); s.add(this.layer, this.fixed);
-      const black = new THREE.MeshStandardMaterial({ color: '#17191c', roughness: .55 }), box = new THREE.BoxGeometry(.985, .985, .985);
-      this.cubies = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { const m = new THREE.Mesh(box, black); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; m.pos = [x, y, z]; this.cubies.push(m); }
-      this.stickers = Array.from({ length: 54 }, () => { const m = new THREE.Mesh(roundRect, new THREE.MeshStandardMaterial({ roughness: .5 })); m.receiveShadow = true; return m; });
+      const black = new THREE.MeshStandardMaterial({ color: '#17191c', roughness: .55 }), row = two ? [-1, 1] : [-1, 0, 1], w = two ? .75 : 1, side = two ? 1.485 : .985, box = new THREE.BoxGeometry(side, side, side);
+      this.cubies = []; for (const x of row) for (const y of row) for (const z of row) { const m = new THREE.Mesh(box, black); m.position.set(x * w, y * w, z * w); m.castShadow = m.receiveShadow = true; m.pos = [x, y, z]; this.cubies.push(m); }
+      this.stickers = this.state.map(k => { const a = two && Train.art(k), m = new THREE.Mesh(two ? quarter(a.col, a.row) : roundRect, new THREE.MeshStandardMaterial({ roughness: .5 })); m.receiveShadow = true; return m; });
       this.arrow = new THREE.Group(); s.add(this.arrow);
       this.handL = new Hand(s, 'L'); this.handR = new Hand(s, 'R');
       this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(canvas);
@@ -130,7 +137,8 @@
       const m = this.hint; if (!m || this.turn) return;
       const E = 1.53, back = this.home === Draw.BACK_VIEW;
       const base = Draw.arrowPath(m.axis, back);
-      for (const l of m.layers) {
+      for (const layer of m.layers) {
+        const l = this.size === 2 ? layer * .75 : layer;
         let pts = base.map(([a, b]) => m.axis === 0 ? V(l, a, b) : m.axis === 1 ? V(a, l, b) : V(a, b, l));
         if (m.dir > 0) pts.reverse();
         const [a, k, b] = pts, u = b.clone().sub(k).normalize(), n = k.clone().multiply(V(...[0, 1, 2].map(i => Math.abs(k.getComponent(i)) > 1.45 && Math.abs(b.getComponent(i)) > 1.45 ? 1 : 0))).normalize();
@@ -162,7 +170,15 @@
       const home = p => t && t.move.layers.includes(p[t.move.axis]) ? this.layer : this.fixed;
       for (const c of this.cubies) home(c.pos).add(c);
       this.state.forEach((k, i) => {
-        const m = this.stickers[i]; home(k.pos).add(m); m.material.color.set(colorOf(k, this.step));
+        const m = this.stickers[i]; home(k.pos).add(m);
+        if (this.size === 2) {
+          const map = Train.dim(k, this.step) ? null : trainMap(k.color), { right, up } = Train.art(k);
+          if (m.material.map !== map) { m.material.map = map; m.material.needsUpdate = true; }
+          m.material.color.set(map ? '#fff' : COLORS.dim);
+          m.position.set(...k.pos.map((v, a) => v * .75 + k.n[a] * .7465)); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...right), V(...up), V(...k.n)));
+          return;
+        }
+        m.material.color.set(colorOf(k, this.step));
         m.position.set(...k.pos.map((v, a) => v + k.n[a] * .4965)); m.quaternion.setFromUnitVectors(V(0, 0, 1), V(...k.n));
       });
       this.drawArrow();

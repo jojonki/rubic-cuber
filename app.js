@@ -1,6 +1,6 @@
 (function () {
   const { TRIGGERS, STEPS, PATTERNS, MOVE_TEXT, describe, algOf } = Algs;
-  const { topView, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW } = Draw;
+  const { topView, trainTop, trainFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW } = Draw;
   const view = document.getElementById('view'), nav = document.getElementById('nav');
   let cleanup = null, lastBrowse = '#/step/1';
 
@@ -85,7 +85,60 @@
       <div class="notation">${Object.keys(MOVE_TEXT).map(f => [f, f + "'"].map(m =>
         `<a href="#/play/${m.replace("'", '-')}">${moveFigure(m)}<b>${m}</b><span>${describe(m).what}</span></a>`).join('')).join('')}</div></section>`;
 
+  // ---- トレインキューブ（2×2）
+  const trainCard = p => `<a class="tile" href="#/play/${p.id}">${p.step === 1 ? trainFigure(p.id) : trainTop(Train.startOf(p), p.step)}<strong>${p.name}</strong><span class="recipe"><span class="named">${p.count}</span></span></a>`;
+  const trainTiles = n => [...groupBy(Train.ITEMS.filter(p => p.step === n && !p.part), 'group')].map(([g, ps]) =>
+    `${g ? `<h2>${g}</h2>` : ''}<div class="tiles train${n < 3 ? ' many' : ''}">${ps.map(trainCard).join('')}</div>`).join('');
+  const trainMove = (p, note) => `<article class="card"><h2>${p.name}</h2>
+    <a class="moves" href="#/play/${p.id}" aria-label="${p.name}を動かして見る">${Train.algOf(p).split(' ').map(m => `<span>${moveFigure(m, 2)}<b>${m}</b></span>`).join('')}</a>
+    <p>${note}</p><a class="open" href="#/play/${p.id}">動かして見る</a></article>`;
+  const TRAIN = [
+    () => `<header class="ask"><h1>トレインキューブ（2×2）</h1><p class="look">覚えるのは、セクシームーブと変形セクシームーブの2つだけ。絵の向きは考えなくていい。色をそろえると、絵も勝手にそろう。</p></header>
+      <div class="cards two">${trainMove(Train.ITEMS[0], '「上、左、下、右」の4手。STEP 1 は、これをくり返すだけ。')}
+        ${trainMove(Train.ITEMS[1], '2〜5手目はセクシームーブと同じ。手前の面ではさんで、最後に上の段を右へ。下にそろえた1面は崩れない。')}</div>
+      <section class="terms wide"><h2>絵と色の対応</h2><p>2×2にはまん中のパーツがないので、絵の「地の色」で見分ける。白の反対が黒、緑の反対が青、赤の反対が黄。</p>
+        <div class="faces">${['white', 'yellow', 'green', 'blue', 'orange', 'red'].map(c => `<figure><img src="${Train.url(c)}" alt=""><figcaption><b>${Train.FACES[c].tone}</b>${Train.FACES[c].name}</figcaption></figure>`).join('')}</div>
+        <p class="note">このページの絵は、見分けるための簡単な図。白を下にして持つので、横の電車は上下さかさまに見えるのが正しい。絵柄が違うトレインキューブでも、最初の1面を決めれば解き方は同じ。</p></section>
+      <section class="terms wide"><h2>流れ</h2></section>
+      <ol class="flow three">${[['1', '白の完全1面', '白い面と、そのまわりの側面をそろえる', 't2-side'], ['2', '上の面を黒に', '踏切の黒を全部上に向ける', 't3-left'], ['3', '上の側面', '残りの側面をそろえて完成', '']].map(([n, t, d, id]) =>
+        `<li><a href="#/train/${n}">${trainFigure(id)}<span><small>STEP ${n}</small><strong>${t}</strong><small>${d}</small></span></a></li>`).join('')}</ol>
+      <p class="note">図は、そのSTEPが終わったときの形。解き方は<a class="link" href="https://www.daaokacubeblog.com/4151/" target="_blank" rel="noopener">だーおかキューブ教室の2×2攻略法</a>をもとにしている。</p>`,
+    () => `<header class="ask"><p>STEP 1・白（N700S）を下にそろえる</p><h1>白のパーツを4つ集める</h1><p class="look">1つずつ右下に運んで、入るまでセクシームーブをくり返す。</p></header>
+      <ol class="todo">
+        <li><b>1つ目を決める</b>白のパーツをどれか1つ選び、白を下にして左手前の下に置く。</li>
+        <li><b>2つ目を右下へ</b>1つ目の手前の色を見て、「白とその色」を持つパーツを探す。右の列と上の段だけを回して、右手前の下へ運ぶ。向きは気にしない。<small>左奥の下にあるときは、先に奥の面を1回まわして動かす。</small></li>
+        <li><b>セクシームーブを2回か4回</b>白が下を向き、手前の色が2つそろったら止める。</li>
+        <li><b>3つ目</b>キューブごと持ちかえて、右の面を手前にする。2と3をくり返す。</li>
+        <li><b>4つ目</b>もう一度、右の面を手前に持ちかえる。最後の白が上の段にあれば、上の段を回して右手前へ。そこから<b class="in">セクシームーブを1〜5回</b>。</li>
+      </ol>
+      <h2 class="lead">白の向きで、回数がわかる</h2><p class="look">入れたいパーツだけを見る。数えなくても、入るまでくり返せばOK。</p>
+      ${trainTiles(1)}
+      <a class="skip" href="#/train/2"><span>白い面と、まわりの側面がそろった</span><b>STEP 2 へ</b></a>
+      <p class="note">途中でほかのパーツが動いて見えても、そのまま続ければ元に戻る。灰色は気にしなくていい場所。</p>`,
+    () => `<header class="ask"><p>STEP 2・上の面を黒（踏切）にする</p><h1>黒はいくつ上を向いている？</h1><p class="look">白の面を下にしたまま、図と同じ向きに持って変形セクシームーブ。踏切の絵は、まだバラバラでOK。<br>（ ）は、左手前の角にある黒の向き。</p></header>
+      ${trainTiles(2)}
+      <a class="skip" href="#/train/3"><span>上が全部黒になった</span><b>STEP 3 へ</b></a>
+      <p class="note">図は真上から見たところで、下側が自分の手前。まわりの帯は、側面に見えている黒。途中で形が変わっても、決めた回数まで続ける。</p>`,
+    () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>3つ目の面は、そろう？</h1><p class="look">上の段を回してみて、横の面が1つ、丸ごとそろうかを見る。</p></header>
+      ${trainTiles(3)}
+      <ol class="todo"><li><b>前半</b>セクシームーブを3回、変形セクシームーブを1回、セクシームーブを3回。STEP 2 の「ななめに2つ」と同じ形になる。</li>
+        <li><b>後半</b>持ちかえずに、変形セクシームーブを3回。</li>
+        <li><b>仕上げ</b>上の段を回して合わせる。「3面目がそろわない」から始めたときは、3つ目の面がそろうので、それを左にしてもう1周。</li></ol>
+      <a class="skip" href="#/train/done"><span>踏切の絵ができていたら、上の段を合わせるだけ</span><b>完成！</b></a>
+      <p class="note">上の踏切の絵が正しくできていれば、角の位置も正しい。絵が見分けの手がかりになる。</p>`,
+  ];
+  const trainTabs = n => `<div class="steps" role="navigation" aria-label="トレインキューブの手順">${Train.STEPS.map(s =>
+    `<a href="#/train/${s.n}"${s.n === n ? ' aria-current="step"' : ''}><b>${s.n || '★'}</b>${s.name}</a>`).join('')}</div>`;
+  const trainPage = arg => {
+    if (arg === 'done') return `<section class="done">${trainTop(Train.solved(), 0)}<h1>完成！</h1><p>6面とも、電車と踏切の絵がそろった。</p><a class="primary" href="#/train/1">もう一度（STEP 1）</a></section>`;
+    const n = Math.min(3, Math.max(0, parseInt(arg, 10) || 0));
+    return trainTabs(n) + TRAIN[n]();
+  };
+
   function findItem(id) {
+    const q = Train.ITEMS.find(p => p.id === id);
+    if (q) return { title: q.name, sub: `トレイン2×2${q.step ? `・STEP ${q.step} ${Train.STEPS[q.step].name}` : ''}`, train: q.step, size: 2, hold: q.hold, tip: q.tip, chunks: q.chunks, start: q.step ? Train.startOf(q) : Train.solved(),
+      back: `#/train/${q.step}`, next: q.next || (q.step === 1 ? ['#/train/2', 'STEP 2 へ'] : q.step === 2 ? ['#/train/3', 'STEP 3 へ'] : null) };
     const p = PATTERNS.find(p => p.id === id);
     if (p) return { title: p.name, sub: `STEP ${p.step} ${STEPS[p.step - 1].name}`, step: p.step, hold: p.hold, tip: p.tip, chunks: p.chunks, start: startOf(algOf(p)) };
     const t = TRIGGERS.find(t => t.id === id);
@@ -101,12 +154,13 @@
     const it = findItem(id);
     if (!it) { location.replace('#/step/1'); return; }
     let i = -1;
+    const size = it.size || 3, long = it.chunks.map(c => c.m).join(' ').split(' ').length > 18;
     view.innerHTML = `<div class="player">
-      <header class="bar"><a href="${lastBrowse}" aria-label="もどる">‹</a><div><small>${it.sub}</small><h1>${it.title}</h1></div></header>
-      <section class="hold">${it.step ? topView(it.start, it.step) : ''}<div>${it.hold ? `<small>持つ向き<a class="help" href="#/moves">記号の読み方</a></small><p>${it.hold}</p>` : ''}${it.tip ? `<p class="tip">${it.tip}</p>` : ''}</div></section>
+      <header class="bar"><a href="${it.back || lastBrowse}" aria-label="もどる">‹</a><div><small>${it.sub}</small><h1>${it.title}</h1></div></header>
+      <section class="hold">${it.step ? topView(it.start, it.step) : it.train > 1 ? trainTop(it.start, it.train) : ''}<div>${it.hold ? `<small>持つ向き<a class="help" href="#/moves">記号の読み方</a></small><p>${it.hold}</p>` : ''}${it.tip ? `<p class="tip">${it.tip}</p>` : ''}</div></section>
       <div class="stage"><figure><canvas role="img" aria-label="自分側から見た立体キューブ。押すと次の手へ、なぞると見る角度が変わる"></canvas><figcaption><span>左手</span>自分側から<span>右手</span></figcaption></figure><figure class="behind"><canvas role="img" aria-label="裏側から見た立体キューブと指"></canvas><figcaption><span>右手</span>裏側から<span>左手</span></figcaption></figure></div>
       <section class="now" aria-live="polite"></section>
-      <ol class="seq">${it.chunks.map(c => `<li class="chunk${c.t ? ' named' : ''}">${c.t ? `<small>${chunkName(c)}</small>` : ''}<div>${c.m.split(' ').map(m => { i++; return `<button data-i="${i}" aria-label="${i + 1}手目 ${m}">${m}</button>`; }).join('')}</div></li>`).join('')}</ol>
+      <ol class="seq${long ? ' long' : ''}">${it.chunks.map(c => `<li class="chunk${c.t ? ' named' : ''}">${c.t ? `<small>${chunkName(c)}</small>` : ''}<div>${c.m.split(' ').map(m => { i++; return `<button data-i="${i}" aria-label="${i + 1}手目 ${m}">${m}</button>`; }).join('')}</div></li>`).join('')}</ol>
       <footer class="controls">
         <div class="opts"><button data-act="hands"></button><button data-act="slow"></button><button data-act="loop"></button></div>
         <div class="main"><button data-act="prev" aria-label="1手もどす">◀︎</button><button data-act="play"></button><button data-act="next" class="primary">次の手</button></div>
@@ -117,14 +171,14 @@
     const moves = Cube.parse(it.chunks.map(c => c.m).join(' '));
     let turning = false;
     const states = moves.reduce((a, m) => [...a, Cube.apply(a[a.length - 1], [m])], [it.start]);
-    const plan = Fingers.plan(moves);
+    const plan = Fingers.plan(moves, size);
     if (plan) moves.forEach((m, k) => { moves[k] = plan[k].move; }); // 180°は、指が動く向きに合わせて回す
     const canHands = !!plan && !!window.View3D;
     let cubes = [];
     const paint = props => cubes.forEach(c => { Object.assign(c, props); c.draw(); });
     let hands = canHands && store.get('hands', '1') === '1';
     // k手目の e(0〜1) まで進んだときの指
-    const fingersAt = (k, e) => !hands ? null : k < plan.length ? Fingers.hands(plan[k], e) : Fingers.holdHands(plan[k - 1].w2, plan[k - 1].lw2);
+    const fingersAt = (k, e) => !hands ? null : k < plan.length ? Fingers.hands(plan[k], e) : Fingers.holdHands(plan[k - 1].w2, plan[k - 1].lw2, size);
     let at = 0, playing = false, timer = 0, raf = 0, dead = false;
     let slow = store.get('slow', '1') === '1', loop = store.get('loop', '0') === '1';
 
@@ -146,8 +200,8 @@
       view.querySelectorAll('.seq button').forEach((b, k) => { b.classList.toggle('past', k < active); b.classList.toggle('cur', k === active); });
       const end = active >= moves.length, now = $('.now');
       if (end) {
-        const next = it.step === 4 ? ['#/done', '完成！'] : it.step ? [`#/step/${it.step + 1}`, `STEP ${it.step + 1}「${STEPS[it.step].name}」へ`] : null;
-        now.innerHTML = `<div class="finish"><p>${it.step ? `STEP ${it.step} クリア` : 'ここまで！'}</p>${next ? `<a class="primary" href="${next[0]}">${next[1]}</a>` : ''}</div>`;
+        const next = it.next ? it.next : it.step === 4 ? ['#/done', '完成！'] : it.step ? [`#/step/${it.step + 1}`, `STEP ${it.step + 1}「${STEPS[it.step].name}」へ`] : null;
+        now.innerHTML = `<div class="finish"><p>${it.step ? `STEP ${it.step} クリア` : !it.next ? 'ここまで！' : it.next[0].startsWith('#/play/') ? 'つづきがある' : it.train === 3 ? '6面そろった' : `STEP ${it.train} クリア`}</p>${next ? `<a class="primary" href="${next[0]}">${next[1]}</a>` : ''}</div>`;
       } else {
         const m = moves[active].name, d = describe(m), h = hands && Fingers.summary(plan[active]);
         now.innerHTML = `${glyph(m)}<b>${m}</b><p><strong>${d.what}</strong>${h ? `${h.regrip ? `<em>${h.regrip}</em>` : active === 0 ? `<em>はじめは右の親指を${Fingers.THUMB_AT[plan[0].w]}に${plan[0].lw ? `、左の親指を${Fingers.THUMB_AT[plan[0].lw]}に` : ''}</em>` : ''}<span class="push">${h.text}</span><span>${h.hold ? `支える：${h.hold}` : ''}${h.lift ? `　浮かせる：${h.lift}` : ''}</span>` : ''}</p>`;
@@ -205,7 +259,7 @@
       view.querySelectorAll('.stage canvas').forEach(c => c.replaceWith(c.cloneNode()));
       $('.player').classList.toggle('with-hands', hands);
       const View = hands ? View3D : CubeView;
-      cubes = [...view.querySelectorAll('.stage canvas')].slice(0, hands ? 2 : 1).map((c, k) => new View(c, it.step, k ? BACK_VIEW : undefined));
+      cubes = [...view.querySelectorAll('.stage canvas')].slice(0, hands ? 2 : 1).map((c, k) => new View(c, it.step || it.train, k ? BACK_VIEW : undefined, size));
       cubes.forEach(peek);
     }
     acts.hands = () => { hands = !hands; store.set('hands', hands ? '1' : '0'); playing = false; settle(); mountViews(); show(); };
@@ -268,27 +322,30 @@
 
   // 広い画面の左側に出す手順一覧。スクロール位置が残るよう、作るのは一度だけ
   const shelf = document.getElementById('shelf');
-  shelf.innerHTML = STEPS.map(s => `<h2><b>${s.n}</b>${s.name}</h2>${PATTERNS.filter(p => p.step === s.n).map(p =>
-    `<a href="#/play/${p.id}" data-id="${p.id}">${picture(p)}<span>${p.name}</span></a>`).join('')}`).join('');
+  const shelfOf = (n, name, links) => `<h2><b>${n}</b>${name}</h2>${links}`;
+  shelf.innerHTML = `<div data-set="cube">${STEPS.map(s => `<h2><b>${s.n}</b>${s.name}</h2>${PATTERNS.filter(p => p.step === s.n).map(p =>
+    `<a href="#/play/${p.id}" data-id="${p.id}">${picture(p)}<span>${p.name}</span></a>`).join('')}`).join('')}</div><div data-set="train">${Train.STEPS.map(s => shelfOf(s.n || '★', s.n ? s.name : '使う手順', Train.ITEMS.filter(p => p.step === s.n).map(p =>
+    `<a href="#/play/${p.id}" data-id="${p.id}">${p.step > 1 ? trainTop(Train.startOf(p), p.step) : ''}<span>${p.group ? `<small>${p.group}</small>` : ''}${p.name}</span></a>`).join(''))).join('')}</div>`;
   const mark = (links, on, value) => links.forEach(a => on(a) ? a.setAttribute('aria-current', value) : a.removeAttribute('aria-current'));
 
   function route() {
     cleanup?.(); cleanup = null;
     const [, page, arg] = (location.hash || '#/step/1').split('/');
-    const playing = page === 'play';
+    const playing = page === 'play', train = page === 'train' || (playing && Train.ITEMS.some(p => p.id === arg));
     document.body.classList.toggle('is-player', playing);
     window.scrollTo(0, 0);
-    const tabOf = page => ['list', 'triggers', 'moves'].includes(page) ? page : 'step';
-    mark(nav.querySelectorAll('[data-tab]'), a => a.dataset.tab === tabOf(playing ? lastBrowse.split('/')[1] : page), 'page');
+    const tabOf = page => ['list', 'triggers', 'moves', 'train'].includes(page) ? page : 'step';
+    mark(nav.querySelectorAll('[data-tab]'), a => a.dataset.tab === tabOf(playing ? train ? 'train' : lastBrowse.split('/')[1] : page), 'page');
+    document.body.classList.toggle('is-train', train);
     if (playing) {
       mark(shelf.querySelectorAll('a'), a => a.dataset.id === arg, 'page');
       shelf.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
       playPage(arg || ''); return;
     }
     const n = Math.min(4, Math.max(1, parseInt(arg, 10) || 1));
-    view.innerHTML = page === 'list' ? listPage() : page === 'triggers' ? triggerPage() : page === 'moves' ? movesPage() : page === 'about' ? aboutPage() : page === 'done' ? donePage() : stepPage(n);
+    view.innerHTML = page === 'train' ? trainPage(arg) : page === 'list' ? listPage() : page === 'triggers' ? triggerPage() : page === 'moves' ? movesPage() : page === 'about' ? aboutPage() : page === 'done' ? donePage() : stepPage(n);
     cleanup = mountMoves(view);
-    if (page !== 'done') lastBrowse = location.hash || '#/step/1';
+    if (page !== 'done' && page !== 'train') lastBrowse = location.hash || '#/step/1';
   }
   window.addEventListener('hashchange', route);
   route();

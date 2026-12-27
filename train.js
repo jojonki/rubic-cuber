@@ -1,0 +1,116 @@
+// トレインキューブ（ポポンデッタの2×2。6面が電車と踏切の絵）の解き方と絵柄。
+//   解き方は だーおか【キューブ教室】の2×2 https://www.daaokacubeblog.com/4151/ がもと（セクシームーブと変形セクシームーブだけで解く）
+//   持ち方は、白（N700S）が下・黒（踏切）が上・緑（はやぶさ）が手前。3×3の配色の yellow→黒, orange→赤, red→黄 に当たる
+(function (root) {
+  const SEXY = "R U R' U'", VAR = "F R U R' U' F' U'";
+  const sexy = { t: 'sexy', label: 'セクシー', m: SEXY }, vari = { t: 'var', label: '変形セクシー', m: VAR };
+  const times = (c, n) => Array(n).fill(c);
+
+  // up = 絵の上側が向く方向（写真で確かめた並び。横の4枚は、白を下にすると上下さかさまに見える）
+  const FACES = {
+    white: { name: 'N700S', tone: '白', bg: '#f4f5f3', up: [0, 0, 1] },
+    yellow: { name: '踏切', tone: '黒', bg: '#26262b', up: [0, 0, -1] },
+    green: { name: 'E5 はやぶさ', tone: '緑', bg: '#12b5a2', up: [0, -1, 0] },
+    blue: { name: 'E7 かがやき', tone: '青', bg: '#1c50c8', up: [0, -1, 0] },
+    orange: { name: 'E6 こまち', tone: '赤', bg: '#d42a33', up: [0, -1, 0] },
+    red: { name: 'ドクターイエロー', tone: '黄', bg: '#f2cb1d', up: [0, -1, 0] },
+  };
+
+  const STEPS = [
+    { n: 0, name: 'はじめに' }, { n: 1, name: '完全1面' }, { n: 2, name: '上の面' }, { n: 3, name: '側面' },
+  ];
+  const swap = [...times(sexy, 3), vari, ...times(sexy, 3)]; // これで「ななめに2つ」の形になる
+  const half = [...times(vari, 3), { m: "U'" }]; // 後半と、最後の位置合わせ
+  // after = その手順のあとに残る手順（図の始まりの状態を逆算するため）
+  const ITEMS = [
+    { id: 't-sexy', step: 0, name: 'セクシームーブ', chunks: [sexy], tip: '上、左、下、右。6回くり返すと元に戻る。' },
+    { id: 't-var', step: 0, name: '変形セクシームーブ', chunks: [vari], tip: 'セクシームーブを手前の面（F と F\'）ではさみ、最後に上の段を右へ。' },
+
+    { id: 't1-down-right', step: 1, group: '右下にあるとき', name: '白が右を向く', count: 'セクシー ×2', hold: '入れたいパーツは右下。白が右を向いている', chunks: times(sexy, 2) },
+    { id: 't1-down-front', step: 1, group: '右下にあるとき', name: '白が手前を向く', count: 'セクシー ×4', hold: '入れたいパーツは右下。白が手前を向いている', chunks: times(sexy, 4) },
+    { id: 't1-up-right', step: 1, group: '右上にあるとき', name: '白が右を向く', count: 'セクシー ×1', hold: '入れたいパーツは右上。白が右を向いている', chunks: times(sexy, 1) },
+    { id: 't1-up-top', step: 1, group: '右上にあるとき', name: '白が上を向く', count: 'セクシー ×3', hold: '入れたいパーツは右上。白が上を向いている', chunks: times(sexy, 3) },
+    { id: 't1-up-front', step: 1, group: '右上にあるとき', name: '白が手前を向く', count: 'セクシー ×5', hold: '入れたいパーツは右上。白が手前を向いている', chunks: times(sexy, 5) },
+
+    { id: 't2-one', step: 2, name: '黒が1つ（左向き）', count: '変形セクシー ×2', hold: '黒を右手前に。左手前の角は、黒が左を向く', chunks: times(vari, 2) },
+    { id: 't2-one-4', step: 2, name: '黒が1つ（手前向き）', count: '変形セクシー ×4', hold: '黒を右手前に。左手前の角は、黒が手前を向く', chunks: times(vari, 4) },
+    { id: 't2-side', step: 2, name: '黒がとなり（左向き）', count: '変形セクシー ×1', hold: '黒2つを右に。左手前の角は、黒が左を向く', chunks: times(vari, 1) },
+    { id: 't2-side-2', step: 2, name: '黒がとなり（手前向き）', count: '変形セクシー ×2 → ななめへ', hold: '黒2つを右に。左手前の角は、黒が手前を向く',
+      chunks: [...times(vari, 2), { m: 'U2' }], after: times(vari, 3),
+      tip: '2回まわすと「ななめに2つ」になる。U2 は、次の形に向きを合わせる動き。', next: ['#/play/t2-cross', '「黒がななめ」へ'] },
+    { id: 't2-cross', step: 2, name: '黒がななめ', count: '変形セクシー ×3', hold: '左手前の角の黒が、手前を向くように持つ', chunks: times(vari, 3),
+      tip: '途中で形が変わっても、気にせず3回続ける。' },
+    { id: 't2-none', step: 2, name: '黒が1つもない', count: '変形セクシー ×1〜2 → 見直す', hold: '向きはどこでもOK。これは1回で「1つ」になる例',
+      chunks: [vari, { m: 'U2' }], after: times(vari, 2),
+      tip: '1〜2回で、ほかの形のどれかになる。形を見て、持つ向きを合わせて続ける。', next: ['#/play/t2-one', '「黒が1つ」へ'] },
+
+    { id: 't3-left', step: 3, name: '3面目がそろう', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: 'そろった面を左にする（図では黄）', chunks: swap, after: half,
+      tip: '終わると「ななめに2つ」の形になる。そのまま後半へ。', next: ['#/play/t3-left-2', '後半へ'] },
+    { id: 't3-left-2', step: 3, part: true, name: '3面目がそろう（後半）', hold: '前半が終わったまま、持ちかえない', chunks: half,
+      tip: '3回続けると側面もそろう。最後に上の段の向きを合わせて完成。', next: ['#/train/done', '完成！'] },
+    { id: 't3-none', step: 3, name: '3面目がそろわない', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: '向きはどこでもOK', chunks: swap, after: [...times(vari, 3), { m: 'U' }, ...swap, ...half],
+      tip: '手順は「3面目がそろう」ときと同じ。終わったら、そのまま後半へ。', next: ['#/play/t3-none-2', '後半へ'] },
+    { id: 't3-none-2', step: 3, part: true, name: '3面目がそろわない（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [...times(vari, 3), { m: 'U' }], after: [...swap, ...half],
+      tip: '上の段を回すと、3つ目の面がそろう。それを左にして、もう1周。', next: ['#/play/t3-left', '「3面目がそろう」へ'] },
+  ];
+  const algOf = p => p.chunks.map(c => c.m).join(' ');
+  const solved = () => Cube.solved().filter(k => k.pos.every(v => v)); // 2×2 は、3×3 の角だけ
+  const startOf = p => Cube.apply(solved(), Cube.invert(Cube.parse([p, { chunks: p.after || [] }].map(algOf).join(' ').trim())));
+
+  // そのSTEPで見なくていいステッカー
+  const dim = (k, step) => step === 1 ? k.home[1] === 1 : step === 2 ? k.home[1] === 1 && k.homeN[1] !== 1 : false;
+
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  // 完成時の向き v が、いまどこを向いているか。角のパーツは位置と面の向きだけで回転が決まる
+  function turned(k, v) {
+    const frame = (n, p) => { const u = p.map((x, i) => x - n[i] * dot(p, n)); return [n, u, cross(n, u)]; };
+    const a = frame(k.homeN, k.home), b = frame(k.n, k.pos);
+    return [0, 1, 2].map(i => b[0][i] * dot(v, a[0]) + b[1][i] * dot(v, a[1]) / 2 + b[2][i] * dot(v, a[2]) / 2);
+  }
+  // ステッカーの絵の右と上が、いま向いている方向と、1枚の絵のうちどの4分の1か（col: 0=左, row: 0=上）
+  function art(k) {
+    const up = FACES[k.color].up, right = cross(up, k.homeN);
+    return { right: turned(k, right), up: turned(k, up), col: dot(k.home, right) > 0 ? 1 : 0, row: dot(k.home, up) > 0 ? 0 : 1 };
+  }
+
+  // 絵は写真の写しではなく、特徴だけを拾った簡単な図。200×200 の座標で描く
+  const SIZE = 384, sheets = {};
+  const INK = '#17181c';
+  function paint(color, g) {
+    const f = FACES[color], shape = (fill, line, build) => { g.beginPath(); build(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } };
+    g.scale(SIZE / 200, SIZE / 200); g.fillStyle = f.bg; g.fillRect(0, 0, 200, 200); g.lineJoin = g.lineCap = 'round';
+    if (color === 'yellow') { // 踏切
+      g.fillStyle = '#6b6d73'; g.fillRect(93, 14, 14, 180);
+      for (const a of [1, -1]) {
+        g.save(); g.translate(100, 66); g.rotate(a * Math.PI / 4.6); g.fillStyle = '#f5c518'; g.fillRect(-74, -11, 148, 22);
+        g.fillStyle = INK; for (const x of [-46, 24]) g.fillRect(x, -11, 22, 22); g.restore();
+      }
+      g.fillStyle = '#6b6d73'; g.fillRect(48, 134, 104, 12);
+      for (const x of [46, 154]) { shape('#6b6d73', 0, () => g.arc(x, 140, 31, 0, 7)); shape('#e3202b', 0, () => g.arc(x, 140, 21, 0, 7)); }
+      return;
+    }
+    const look = {
+      white: { roof: '#ffffff', nose: '#ffffff', line: '#1d4fc4' }, green: { roof: '#0a8f80', nose: '#ffffff', line: '#f0559b' },
+      blue: { roof: '#143a9c', nose: '#f3efe4', line: '#c08a3e' }, orange: { roof: '#b81522', nose: '#ffffff', line: '#c3c7cd' },
+      red: { roof: '#ffd93b', nose: '#ffe884', line: '#1d4fc4' },
+    }[color];
+    const body = () => { g.moveTo(46, 156); g.bezierCurveTo(38, 90, 46, 14, 100, 14); g.bezierCurveTo(154, 14, 162, 90, 154, 156); g.closePath(); };
+    shape(look.roof, 0, body);
+    g.save(); g.beginPath(); body(); g.clip();
+    shape(look.nose, 0, () => { g.moveTo(34, 104); g.bezierCurveTo(70, 100, 72, 66, 100, 66); g.bezierCurveTo(128, 66, 130, 100, 166, 104); g.lineTo(170, 170); g.lineTo(30, 170); });
+    g.strokeStyle = look.line; g.lineWidth = 9; g.beginPath(); g.moveTo(38, 116); g.quadraticCurveTo(62, 116, 72, 92); g.moveTo(162, 116); g.quadraticCurveTo(138, 116, 128, 92); g.stroke();
+    shape('rgba(23,24,28,.16)', 0, () => g.ellipse(100, 158, 48, 26, 0, 0, 7));
+    g.restore();
+    shape(null, 7, body);
+    shape(INK, 0, () => { g.moveTo(74, 58); g.quadraticCurveTo(100, 24, 126, 58); g.quadraticCurveTo(100, 72, 74, 58); });
+    for (const s of [-1, 1]) shape('#fff6c9', 4, () => g.ellipse(100 + s * 36, 128, 11, 6, s * -.5, 0, 7));
+    const text = f.name.replace('ドクターイエロー', 'Dr.イエロー');
+    g.font = '900 27px "Hiragino Sans", "Noto Sans JP", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 9; g.strokeStyle = INK; g.strokeText(text, 100, 178, 188); g.fillStyle = '#fff'; g.fillText(text, 100, 178, 188);
+  }
+  const sheet = color => sheets[color] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = SIZE; paint(color, c.getContext('2d')); return c; })();
+  const url = color => (sheet(color).url ||= sheet(color).toDataURL());
+
+  root.Train = { SEXY, VAR, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, sheet, url, SIZE };
+})(typeof window === 'undefined' ? globalThis : window);

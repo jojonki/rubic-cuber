@@ -107,4 +107,5 @@ for (const [alg, w, by] of [
   assert.deepEqual(p.map(s => s.w), w, alg);
   assert.deepEqual(p.filter(s => s.by.length).map(s => s.by.map(b => b.hand + b.finger).join()), by, alg);
 }
+require('./test-train.js');
 console.log(`OK: ${Algs.PATTERNS.length}パターン`);

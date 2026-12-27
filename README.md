@@ -6,13 +6,16 @@
 
 https://jojonki.github.io/rubic-cuber/
 
+2×2の「トレインキューブ」（ポポンデッタ）の解き方も入っている。解法は[だーおかキューブ教室](https://www.daaokacubeblog.com/4151/)をもとに、セクシームーブと変形セクシームーブだけで解く。
+
 手元では `index.html` をブラウザで開くだけで動く（ビルド不要）。`main` に push すると、上のURL（GitHub Pages）に反映される。
 
 - `algs.js` 手順・説明文。手順を足すときはここに追加する（図は自動生成）
+- `train.js` トレインキューブ（2×2）の手順と、絵柄の並び・簡単な絵
 - `fingers.js` 指使い（手首の向き・押す指・支える指）を手順から自動で決める
 - `cube.js` キューブのモデル / `draw.js` 図と立体の描画 / `app.js` 画面
 - `hand-rig.js` 手の骨格と可動域 / `view3d.js` 手とキューブの3D描画
-- `hand-poses.js` 手の姿勢（自動生成）。手順や指使いを変えたら `npm run hands` で作り直す
+- `hand-poses.js` 手の姿勢（自動生成）。手順や指使いを変えたら `npm run hands` で作り直す（`npm run hands -- 2` なら2×2の分だけ）
 - `vendor/` three.js（`npm install && npm run build` で再生成）と手の3Dモデル（WebXR generic-hand, MIT）
 - `node test.js` 全手順が正しく解けるか、説明の向きが図と合っているかを検証
 

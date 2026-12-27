@@ -1,7 +1,8 @@
 // 手順に出てくるすべての手の姿勢を解いて hand-poses.js に書き出す: node tools/solve-hands.mjs
+// 末尾に 3 か 2 を付けると、3×3 か 2×2 の分だけを解き直す（もう片方は今の hand-poses.js のまま）
 // 可動域の中だけを探し、(1) 指の腹が接点に当たる (2) キューブにめり込まない (3) 無理のない角度、を満たす姿勢を求める。
 import fs from 'node:fs';
-for (const f of ['cube', 'algs', 'fingers', 'vendor/hand-mesh', 'hand-rig']) await import(`../${f}.js`);
+for (const f of ['cube', 'algs', 'train', 'fingers', 'vendor/hand-mesh', 'hand-rig']) await import(`../${f}.js`);
 const { solve, pad, spin, chain, FINGERS, LIMITS, NEUTRAL, SLOT, SIZE } = HandRig;
 const ALL = ['thumb', ...FINGERS];
 const lo = [], hi = [], mid = [];
@@ -82,10 +83,10 @@ function optimize(x0, job, rounds = 120) {
 
 const flip = v => [-v[0], v[1], v[2]];
 // 接点は右手で考える（左手は反転して渡す）
-const rest = Fingers.grip(0, 0).filter(f => f.hand === 'L').map(f => ({ ...f, tip: flip(f.tip), n: flip(f.n) }));
+const restOf = size => Fingers.grip(0, 0, size).filter(f => f.hand === 'L').map(f => ({ ...f, tip: flip(f.tip), n: flip(f.n) }));
 const W = { thumb: 11, index: 7, middle: 11, ring: 10, pinky: 4 };
 const T0 = [2.9, -.6, 1.7]; // 手首の最初の位置
-const gripFor = pinkyWeight => {
+const gripFor = (rest, pinkyWeight) => {
   const touch = Object.fromEntries(rest.map(f => [f.finger, { p: f.tip, n: f.n, w: f.finger === 'pinky' ? pinkyWeight : W[f.finger], a: f.finger === 'pinky' ? .3 : 1.6 }]));
   let best;
   for (const pitch of [0, .25, .5]) for (const yaw of [0, .3]) {
@@ -95,23 +96,24 @@ const gripFor = pinkyWeight => {
   }
   return best;
 };
-const GRIP = { R: gripFor(0), L: gripFor(4) };
 const report = (name, s, touch) => {
   const J = solve(s.x), e = Object.entries(touch).filter(([, t]) => t.w > 3).map(([f, t]) => `${f}:${Math.hypot(...pad(J, f, t.nail).p.map((v, i) => v - t.p[i])).toFixed(2)}`);
   console.log(name.padEnd(30), 'cost', s.cost.toFixed(2), e.join(' '));
 };
-const restTouch = Object.fromEntries(rest.map(f => [f.finger, { p: f.tip, n: f.n, w: W[f.finger] }]));
-report('grip R', GRIP.R, restTouch); report('grip L', GRIP.L, restTouch);
-console.log('angles', GRIP.R.x.map(v => +v.toFixed(2)).join(' '));
-
 // 手順に出てくる「手ごとの状態」を集めて解く。キーは Fingers.handKeys と共有
-const poses = { gripR: GRIP.R.x, gripL: GRIP.L.x };
+const ONLY = +process.argv[2] || 0, SIZES = ONLY ? [ONLY] : [3, 2], poses = {};
+if (ONLY) { await import('../hand-poses.js'); for (const [k, x] of Object.entries(HandPoses)) if (k.startsWith('2:') !== (ONLY === 2)) poses[k] = x; }
+for (const size of SIZES) {
+  const rest = restOf(size), touch = Object.fromEntries(rest.map(f => [f.finger, { p: f.tip, n: f.n, w: W[f.finger] }]));
+  for (const [hand, pinky] of [['R', 0], ['L', 4]]) { const s = gripFor(rest, pinky), key = Fingers.gripKey(hand, size); poses[key] = s.x; report(key, s, touch); }
+}
 const singles = Object.keys(Algs.MOVE_TEXT).flatMap(f => [f, f + "'"]);
-const algs = [...Algs.PATTERNS.map(Algs.algOf), ...Algs.TRIGGERS.map(t => t.alg), ...singles, 'R2'];
+const algs = [...Algs.PATTERNS.map(Algs.algOf), ...Algs.TRIGGERS.map(t => t.alg), ...singles, 'R2'].map(a => [a, 3]);
+algs.push(...Train.ITEMS.map(p => [Train.algOf(p), 2]), ...['R', 'U', 'F'].flatMap(f => [[f, 2], [f + "'", 2]]));
 let worst = 0;
-for (const alg of algs) for (const step of Fingers.plan(Cube.parse(alg))) for (const hand of ['L', 'R']) {
+for (const [alg, size] of algs.filter(a => SIZES.includes(a[1]))) for (const step of Fingers.plan(Cube.parse(alg), size)) for (const hand of ['L', 'R']) {
   if (step.wrist === hand) continue;
-  const w = hand === 'R' ? step.w : step.lw, base = spin(poses['grip' + hand], -w * Math.PI / 2);
+  const w = hand === 'R' ? step.w : step.lw, base = spin(poses[Fingers.gripKey(hand, size)], -w * Math.PI / 2);
   let prev = base;
   for (const [key, e] of Fingers.handKeys(step, hand)) {
     if (poses[key]) { prev = poses[key]; continue; }
@@ -122,7 +124,7 @@ for (const alg of algs) for (const step of Fingers.plan(Cube.parse(alg))) for (c
       if (f.heat > .99) pusher = f.finger;
       touch[f.finger] = { p: sgn(tip), n: sgn(f.n), w: f.heat > .99 || f.firm ? 12 : f.up > .5 ? 2.5 : f.finger === 'pinky' ? 3 : W[f.finger], a: f.up > .5 || f.finger === 'pinky' ? .3 : 1.6, nail: !!f.nail };
     }
-    const m = step.move, angle = m.dir * m.times * Math.PI / 2 * e * (hand === 'L' && m.axis !== 0 ? -1 : 1), sweep = { axis: m.axis, lo: Math.min(...m.layers) - .5, hi: Math.max(...m.layers) + .5 };
+    const m = step.move, angle = m.dir * m.times * Math.PI / 2 * e * (hand === 'L' && m.axis !== 0 ? -1 : 1), sweep = { axis: m.axis, ...(size === 2 ? { lo: m.layers[0] > 0 ? 0 : -1.5, hi: m.layers[0] > 0 ? 1.5 : 0 } : { lo: Math.min(...m.layers) - .5, hi: Math.max(...m.layers) + .5 }) };
     if (m.axis === 0 && hand === 'L') [sweep.lo, sweep.hi] = [-sweep.hi, -sweep.lo];
     const job = { touch, from: base, wristPos: 2.2, wristRot: 3, stay: 1, pusher, sweep: e > 0 && e < 1 ? sweep : null, turn: { ...sweep, angle } };
     const a = optimize(prev, job, 80), b = optimize(base, job, 80); let tight = a.cost < b.cost * 1.15 ? a : b;

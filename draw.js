@@ -12,6 +12,25 @@
     return step === 4 || (step === 3 && corner) ? COLORS[k.color] : COLORS.dim;
   }
 
+  // 2×2（トレインキューブ）を真上から見た図。上を向いた面には絵、側面には色の帯
+  function trainTop(state, step) {
+    const C = 45, parts = [];
+    for (const k of state) {
+      if (k.pos[1] !== 1) continue;
+      const cx = 60 + k.pos[0] * C / 2, cy = 60 + k.pos[2] * C / 2, off = Train.dim(k, step), fill = off ? COLORS.dim : Train.FACES[k.color].bg;
+      if (k.n[1] === 1) {
+        parts.push(`<rect x="${cx - 21}" y="${cy - 21}" width="42" height="42" rx="5" fill="${fill}"/>`);
+        if (off) continue;
+        const { right, col, row } = Train.art(k), turn = Math.round(Math.atan2(right[2], right[0]) * 180 / Math.PI);
+        parts.push(`<g transform="translate(${cx} ${cy}) rotate(${turn})"><svg x="-19" y="-19" width="38" height="38" viewBox="${col * 100} ${row * 100} 100 100"><image href="${Train.url(k.color)}" width="200" height="200"/></svg></g>`);
+      } else {
+        const nx = k.n[0], nz = k.n[2], w = nx ? 9 : 39, h = nx ? 39 : 9;
+        parts.push(`<rect x="${cx + nx * 31 - w / 2}" y="${cy + nz * 31 - h / 2}" width="${w}" height="${h}" rx="2.5" fill="${fill}"${off ? ' opacity=".35"' : fill === Train.FACES.yellow.bg ? ' class="dark"' : ''}/>`);
+      }
+    }
+    return `<svg class="top-view" viewBox="0 0 120 120" aria-hidden="true"><rect x="13" y="13" width="94" height="94" rx="8" fill="${PLASTIC}"/>${parts.join('')}</svg>`;
+  }
+
   function topView(state, step) {
     const C = 30, O = 15, parts = [];
     const center = (x, z) => [O + (x + 1.5) * C, O + (z + 1.5) * C];
@@ -62,7 +81,9 @@
   }
 
   // 1手分の立体図。動く層だけ色をつけて矢印を重ねる。HTMLに置いたあと mountMoves で描く
-  const moveFigure = name => `<canvas class="mini" data-move="${name}" aria-hidden="true"></canvas>`;
+  const moveFigure = (name, size = 3) => `<canvas class="mini" data-move="${name}" data-size="${size}" aria-hidden="true"></canvas>`;
+  // トレインキューブの置き方の図。id は train.js の ITEMS
+  const trainFigure = id => `<canvas class="mini" data-train="${id}" aria-hidden="true"></canvas>`;
   const gripFigure = back => `<canvas class="mini" data-grip="${back ? 'back' : 'front'}" aria-hidden="true"></canvas>`;
   function mountMoves(el) {
     const grips = [...el.querySelectorAll('canvas[data-grip]')].map(c => {
@@ -71,11 +92,17 @@
       return v;
     });
     const views = [...el.querySelectorAll('canvas[data-move]')].map(c => {
-      const v = new CubeView(c), m = Cube.parseMove(c.dataset.move);
+      const v = new CubeView(c, 0, undefined, +c.dataset.size), m = Cube.parseMove(c.dataset.move);
       v.focus = v.hint = m; v.draw();
       return v;
     });
-    return () => [...grips, ...views].forEach(v => v.destroy());
+    const trains = [...el.querySelectorAll('canvas[data-train]')].map(c => {
+      const p = Train.ITEMS.find(p => p.id === c.dataset.train), v = new CubeView(c, p ? p.step : 0, undefined, 2);
+      if (p) v.state = Train.startOf(p);
+      v.draw();
+      return v;
+    });
+    return () => [...grips, ...views, ...trains].forEach(v => v.destroy());
   }
 
   const HOME_VIEW = { yaw: -0.52, pitch: 0.56 };
@@ -88,9 +115,9 @@
     : { 0: [[-.9, E], [E, E], [E, -.9]], 1: [[E, -.9], [E, E], [-.9, E]], 2: [[-.9, E], [E, E], [E, -.9]] })[axis];
 
   class CubeView {
-    constructor(canvas, step, home = HOME_VIEW) {
+    constructor(canvas, step, home = HOME_VIEW, size = 3) {
       this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.step = step;
-      this.home = home; this.view = { ...home }; this.state = Cube.solved(); this.turn = null; this.hint = null;
+      this.home = home; this.view = { ...home }; this.size = size; this.state = size === 2 ? Train.solved() : Cube.solved(); this.turn = null; this.hint = null;
       this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(canvas);
     }
     destroy() { this.ro.disconnect(); }
@@ -110,6 +137,17 @@
       });
       c.closePath(); c.fillStyle = fill; c.fill();
     }
+    // 絵の4分の1を、傾いた四角形に合わせて貼る（三角形2つに分けてゆがみをなくす）
+    image(img, sx, sy, s, pts) {
+      const c = this.ctx, q = pts.map(p => this.project(p));
+      for (const [i, j, k, flip] of [[0, 1, 3, 0], [2, 3, 1, 1]]) {
+        const [o, a, b] = [q[i], q[j], q[k]], g = 1 / s;
+        c.save(); c.beginPath(); c.moveTo(...o); c.lineTo(...a); c.lineTo(...b); c.closePath(); c.clip();
+        c.transform((a[0] - o[0]) * g, (a[1] - o[1]) * g, (b[0] - o[0]) * g, (b[1] - o[1]) * g, o[0], o[1]);
+        if (flip) { c.translate(s, s); c.rotate(Math.PI); }
+        c.drawImage(img, sx, sy, s, s, 0, 0, s, s); c.restore();
+      }
+    }
     draw() {
       const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
       if (!r.width || !r.height) return;
@@ -120,7 +158,8 @@
       const eye = Cube.rotate(Cube.rotate([0, 0, CAM], 0, -this.view.pitch), 1, -this.view.yaw);
       const axis = this.turn ? this.turn.move.axis : 0;
       // 回転軸に垂直な3枚の層を、カメラから遠い順に描く（各層は凸なので重なりが正しくなる）
-      const layers = [-1, 0, 1].sort((a, b) => Math.abs(eye[axis] - b) - Math.abs(eye[axis] - a));
+      const two = this.size === 2, W = two ? .75 : 1; // W = 段の中心の位置の倍率
+      const layers = (two ? [-1, 1] : [-1, 0, 1]).sort((a, b) => Math.abs(eye[axis] - b * W) - Math.abs(eye[axis] - a * W));
       for (const l of layers) {
         const ang = this.turn && this.turn.move.layers.includes(l) ? this.turn.angle : 0;
         const spin = p => ang ? Cube.rotate(p, axis, ang) : p;
@@ -134,12 +173,23 @@
         };
         for (let a = 0; a < 3; a++) for (const sg of [-1, 1]) {
           const n = [0, 0, 0]; n[a] = sg;
-          const c = [0, 0, 0]; c[axis] = l;
-          c[a] = a === axis ? l + sg * 0.5 : sg * 1.5;
-          const half = d => d === axis ? 0.5 : 1.5;
+          const c = [0, 0, 0]; c[axis] = l * W;
+          c[a] = a === axis ? l * W + sg * W * (two ? 1 : .5) : sg * 1.5;
+          const half = d => d === axis ? W * (two ? 1 : .5) : 1.5;
           face(c, n, half((a + 1) % 3), half((a + 2) % 3), PLASTIC, 0.02);
         }
-        for (const k of this.state) if (k.pos[axis] === l)
+        if (two) for (const k of this.state) {
+          if (k.pos[axis] !== l) continue;
+          const off = this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]), no = Train.dim(k, this.step);
+          const at = k.pos.map((v, i) => v * .75 + k.n[i] * .76);
+          face(at, k.n, .68, .68, off ? '#b4bbc2' : no ? COLORS.dim : Train.FACES[k.color].bg, .08);
+          if (off || no || this.focus) continue;
+          const cw = spin(at), nw = spin(k.n);
+          if (nw.reduce((s, x, i) => s + x * (eye[i] - cw[i]), 0) <= 0) continue;
+          const { right, up, col, row } = Train.art(k), s = Train.SIZE / 2;
+          this.image(Train.sheet(k.color), col * s, row * s, s, [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j]) => spin(at.map((v, a) => v + (right[a] * i + up[a] * j) * .63))));
+        }
+        else for (const k of this.state) if (k.pos[axis] === l)
           face(k.pos.map((v, i) => v + k.n[i] * 0.51), k.n, 0.43, 0.43,
             this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]) ? '#b4bbc2' : colorOf(k, this.step), 0.16);
       }
@@ -150,7 +200,8 @@
       const c = this.ctx;
       // 裏側の図では、そこから見える奥・左・上の面に沿わせる
       const base = arrowPath(m.axis, this.home === BACK_VIEW);
-      for (const l of m.layers) {
+      for (const layer of m.layers) {
+        const l = this.size === 2 ? layer * .75 : layer;
         // axis0: (y,z) 手前を上がって奥へ / axis1: (x,z) 右奥から手前左へ / axis2: (x,y) 上から右へ
         let pts = base.map(([a, b]) => m.axis === 0 ? [l, a, b] : m.axis === 1 ? [a, l, b] : [a, b, l]);
         if (m.dir > 0) pts = pts.slice().reverse();
@@ -176,5 +227,5 @@
     }
   }
 
-  root.Draw = { topView, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW, HOME_VIEW, COLORS, colorOf, arrowPath };
+  root.Draw = { topView, trainTop, trainFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW, HOME_VIEW, COLORS, colorOf, arrowPath };
 })(window);
