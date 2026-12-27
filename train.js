@@ -102,20 +102,30 @@
     return { right: turned(k, right), up: turned(k, up), col: dot(k.home, right) > 0 ? 1 : 0, row: dot(k.home, up) > 0 ? 0 : 1 };
   }
 
-  // 絵は写真の写しではなく、特徴だけを拾った簡単な図。200×200 の座標で描く
+  // マスの中心から half までに見える絵の範囲（0〜1）。マスのすき間の分も絵は進むので、となりのマスと線がまっすぐつながる
+  //   面の端は中心から 1.47（マスの間隔 1.5 の半分 + マスの半分 .72）。実物と同じく、すき間はごく細い
+  const crop = (col, row, half) => { const at = i => .5 + ((i ? .75 : -.75) - half) / 2.94; return { x: at(col), y: at(row), size: half / 1.47 }; };
+
+  // 踏切は実物どおりの配置。電車は写真の写しではなく、特徴だけを拾った簡単な図。200×200 の座標で描く
   const SIZE = 384, sheets = {};
   const INK = '#17181c';
   function paint(color, g) {
     const f = FACES[color], shape = (fill, line, build) => { g.beginPath(); build(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } };
     g.scale(SIZE / 200, SIZE / 200); g.fillStyle = f.bg; g.fillRect(0, 0, 200, 200); g.lineJoin = g.lineCap = 'round';
     if (color === 'yellow') { // 踏切
-      g.fillStyle = '#6b6d73'; g.fillRect(93, 14, 14, 180);
-      for (const a of [1, -1]) {
-        g.save(); g.translate(100, 66); g.rotate(a * Math.PI / 4.6); g.fillStyle = '#f5c518'; g.fillRect(-74, -11, 148, 22);
-        g.fillStyle = INK; for (const x of [-46, 24]) g.fillRect(x, -11, 22, 22); g.restore();
+      // 商品写真を真正面に補正して測った位置。×はまん中より上、下の腕の先とランプは下の2マスに入る
+      const GOLD = '#ecb03f', STRIPE = '#54454e', GREY = '#7a6e79', bar = (c, x, y, w, h, r = 0) => shape(c, 0, () => g.roundRect(x, y, w, h, r));
+      bar(STRIPE, 93, 36, 14, 14); bar(GREY, 88, 21, 24, 19.5, 4);
+      bar(STRIPE, 92.6, 97, 14.8, 11); bar(GOLD, 92.6, 108, 14.8, 14); bar(GOLD, 92.6, 168, 14.8, 21); bar(STRIPE, 92.6, 189, 14.8, 11);
+      for (const s of [1, -1]) { // 先から、黄・黒・黄。重なる所は黒
+        g.save(); g.translate(100, 75.5); g.rotate(s * 37.5 * Math.PI / 180);
+        bar(GOLD, -70, -9.6, 140, 19.2, 3); for (const x of [-50.5, 30]) bar(STRIPE, x, -9.6, 20.5, 19.2);
+        g.restore();
       }
-      g.fillStyle = '#6b6d73'; g.fillRect(48, 134, 104, 12);
-      for (const x of [46, 154]) { shape('#6b6d73', 0, () => g.arc(x, 140, 31, 0, 7)); shape('#e3202b', 0, () => g.arc(x, 140, 21, 0, 7)); }
+      shape(STRIPE, 0, () => { g.moveTo(100, 63.4); g.lineTo(115.8, 75.5); g.lineTo(100, 87.6); g.lineTo(84.2, 75.5); });
+      bar(GREY, 56, 130, 88, 8.5);
+      for (const x of [56, 144]) { shape(GREY, 0, () => g.arc(x, 153, 23.7, 0, 7)); shape('#d8121f', 0, () => g.arc(x, 153, 16, 0, 7)); }
+      bar(GREY, 89, 122, 22, 46.5, 5);
       return;
     }
     const look = {
@@ -140,5 +150,5 @@
   const sheet = color => sheets[color] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = SIZE; paint(color, c.getContext('2d')); return c; })();
   const url = color => (sheet(color).url ||= sheet(color).toDataURL());
 
-  root.Train = { SEXY, VAR, GUIDE, HOMES, panelView, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, sheet, url, SIZE };
+  root.Train = { SEXY, VAR, GUIDE, HOMES, panelView, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, crop, sheet, url, SIZE };
 })(typeof window === 'undefined' ? globalThis : window);

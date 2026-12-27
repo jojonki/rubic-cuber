@@ -19,10 +19,10 @@
       if (k.pos[1] !== 1) continue;
       const cx = 60 + k.pos[0] * C / 2, cy = 60 + k.pos[2] * C / 2, off = Train.dim(k, step), fill = off ? COLORS.dim : Train.FACES[k.color].bg;
       if (k.n[1] === 1) {
-        parts.push(`<rect x="${cx - 21}" y="${cy - 21}" width="42" height="42" rx="5" fill="${fill}"/>`);
+        parts.push(`<rect x="${cx - 21.6}" y="${cy - 21.6}" width="43.2" height="43.2" rx="2.5" fill="${fill}"/>`);
         if (off) continue;
-        const { right, col, row } = Train.art(k), turn = Math.round(Math.atan2(right[2], right[0]) * 180 / Math.PI);
-        parts.push(`<g transform="translate(${cx} ${cy}) rotate(${turn})"><svg x="-19" y="-19" width="38" height="38" viewBox="${col * 100} ${row * 100} 100 100"><image href="${Train.url(k.color)}" width="200" height="200"/></svg></g>`);
+        const { right, col, row } = Train.art(k), turn = Math.round(Math.atan2(right[2], right[0]) * 180 / Math.PI), c = Train.crop(col, row, .7);
+        parts.push(`<g transform="translate(${cx} ${cy}) rotate(${turn})"><svg x="-21" y="-21" width="42" height="42" viewBox="${[c.x, c.y, c.size, c.size].map(v => v * 200).join(' ')}"><image href="${Train.url(k.color)}" width="200" height="200"/></svg></g>`);
       } else {
         const nx = k.n[0], nz = k.n[2], w = nx ? 9 : 39, h = nx ? 39 : 9;
         parts.push(`<rect x="${cx + nx * 31 - w / 2}" y="${cy + nz * 31 - h / 2}" width="${w}" height="${h}" rx="2.5" fill="${fill}"${off ? ' opacity=".35"' : fill === Train.FACES.yellow.bg ? ' class="dark"' : ''}/>`);
@@ -190,12 +190,12 @@
           if (k.pos[axis] !== l) continue;
           const off = this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]), no = this.lit ? !this.lit(k) : Train.dim(k, this.step);
           const at = k.pos.map((v, i) => v * .75 + k.n[i] * .76);
-          face(at, k.n, .68, .68, off ? '#b4bbc2' : no ? COLORS.dim : Train.FACES[k.color].bg, .08);
+          face(at, k.n, .72, .72, off ? '#b4bbc2' : no ? COLORS.dim : Train.FACES[k.color].bg, .05);
           if (off || no || this.focus) continue;
           const cw = spin(at), nw = spin(k.n);
           if (nw.reduce((s, x, i) => s + x * (eye[i] - cw[i]), 0) <= 0) continue;
-          const { right, up, col, row } = Train.art(k), s = Train.SIZE / 2;
-          this.image(Train.sheet(k.color), col * s, row * s, s, [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j]) => spin(at.map((v, a) => v + (right[a] * i + up[a] * j) * .63))));
+          const { right, up, col, row } = Train.art(k), c = Train.crop(col, row, .71), S = Train.SIZE;
+          this.image(Train.sheet(k.color), c.x * S, c.y * S, c.size * S, [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j]) => spin(at.map((v, a) => v + (right[a] * i + up[a] * j) * .71))));
         }
         else for (const k of this.state) if (k.pos[axis] === l)
           face(k.pos.map((v, i) => v + k.n[i] * 0.51), k.n, 0.43, 0.43,

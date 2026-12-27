@@ -98,7 +98,7 @@
         ${trainMove(Train.ITEMS[1], '2〜5手目はセクシームーブと同じ。手前の面ではさんで、最後に上の段を右へ。下にそろえた1面は崩れない。')}</div>
       <section class="terms wide"><h2>絵と色の対応</h2><p>2×2にはまん中のパーツがないので、絵の「地の色」で見分ける。白の反対が黒、緑の反対が青、赤の反対が黄。</p>
         <div class="faces">${['white', 'yellow', 'green', 'blue', 'orange', 'red'].map(c => `<figure><img src="${Train.url(c)}" alt=""><figcaption><b>${Train.FACES[c].tone}</b>${Train.FACES[c].name}</figcaption></figure>`).join('')}</div>
-        <p class="note">このページの絵は、見分けるための簡単な図。白を下にして持つので、横の電車は上下さかさまに見えるのが正しい。絵柄が違うトレインキューブでも、最初の1面を決めれば解き方は同じ。</p></section>
+        <p class="note">踏切は実物と同じ配置、電車は見分けるための簡単な図。白を下にして持つので、横の電車は上下さかさまに見えるのが正しい。絵柄が違うトレインキューブでも、最初の1面を決めれば解き方は同じ。</p></section>
       <section class="terms wide"><h2>流れ</h2></section>
       <ol class="flow three">${[['1', '白の完全1面', '白い面と、そのまわりの側面をそろえる', 't2-side'], ['2', '上の面を黒に', '踏切の黒を全部上に向ける', 't3-left'], ['3', '上の側面', '残りの側面をそろえて完成', '']].map(([n, t, d, id]) =>
         `<li><a href="#/train/${n}">${trainFigure(id)}<span><small>STEP ${n}</small><strong>${t}</strong><small>${d}</small></span></a></li>`).join('')}</ol>

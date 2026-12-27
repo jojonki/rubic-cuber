@@ -13,12 +13,12 @@
   // 同じ場所にある頂点（継ぎ目）は法線をそろえる
   const SEAM = (() => { const m = new Map(), id = new Uint16Array(COUNT); for (let i = 0; i < COUNT; i++) { const k = [0, 1, 2].map(a => MESH.position[i * 3 + a].toFixed(3)).join(); if (!m.has(k)) m.set(k, i); id[i] = m.get(k); } return id; })();
 
-  const roundRect = (() => { const s = new THREE.Shape(), a = .43, r = .1; s.moveTo(-a + r, -a); s.lineTo(a - r, -a); s.quadraticCurveTo(a, -a, a, -a + r); s.lineTo(a, a - r); s.quadraticCurveTo(a, a, a - r, a); s.lineTo(-a + r, a); s.quadraticCurveTo(-a, a, -a, a - r); s.lineTo(-a, -a + r); s.quadraticCurveTo(-a, -a, -a + r, -a); return new THREE.ShapeGeometry(s, 3); })();
+  const [roundRect, roundTile] = [[.43, .1], [.72, .06]].map(([a, r]) => { const s = new THREE.Shape(); s.moveTo(-a + r, -a); s.lineTo(a - r, -a); s.quadraticCurveTo(a, -a, a, -a + r); s.lineTo(a, a - r); s.quadraticCurveTo(a, a, a - r, a); s.lineTo(-a + r, a); s.quadraticCurveTo(-a, a, -a, a - r); s.lineTo(-a, -a + r); s.quadraticCurveTo(-a, -a, -a + r, -a); return new THREE.ShapeGeometry(s, 3); });
   // 2×2: 絵の面ごとに1枚の画像を使い、ステッカーは4分の1ずつ切り出す
   const trainMap = color => (Train.FACES[color].map ||= (() => { const t = new THREE.CanvasTexture(Train.sheet(color)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })());
   const quarter = (col, row) => {
-    const g = roundRect.clone().scale(1.52, 1.52, 1), p = g.attributes.position, uv = [];
-    for (let i = 0; i < p.count; i++) uv.push((p.getX(i) / 1.32 + .5 + col) / 2, (p.getY(i) / 1.32 + .5 + 1 - row) / 2);
+    const g = roundTile.clone(), p = g.attributes.position, uv = [];
+    for (let i = 0; i < p.count; i++) uv.push(.5 + ((col ? .75 : -.75) + p.getX(i)) / 2.94, .5 + ((row ? -.75 : .75) + p.getY(i)) / 2.94); // Train.crop と同じ割り当て
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
   };
   const labelTexture = (() => {
