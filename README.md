@@ -6,7 +6,9 @@
 
 https://jojonki.github.io/rubic-cuber/
 
-2×2の「トレインキューブ」（ポポンデッタ）の解き方も入っている。解法は[だーおかキューブ教室](https://www.daaokacubeblog.com/4151/)をもとに、セクシームーブと変形セクシームーブだけで解く。
+最初の画面で 3×3 と 2×2 を選ぶ（`#/3x3/…` と `#/2x2/…`）。
+
+2×2は「[トレインキューブ](https://mokutrain.popondetta.com/products/train_cube)」（ポポンデッタの商品）の解き方。**個人が作った非公式のもの**で、メーカーや鉄道会社とは関係がない。商品名や絵柄などの権利は、それぞれの権利者のもの。解法は[だーおかキューブ教室](https://www.daaokacubeblog.com/4151/)をもとに、セクシームーブと変形セクシームーブだけで解く。
 
 手元では `index.html` をブラウザで開くだけで動く（ビルド不要）。`main` に push すると、上のURL（GitHub Pages）に反映される。
 

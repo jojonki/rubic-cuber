@@ -17,7 +17,7 @@ for (const p of Train.ITEMS) {
   assert(plan || ['t1-all', 't3-all'].includes(p.id), p.id + ': 指使いがない'); // 持ちかえ（y）を含む通しは、キューブだけで見せる
   for (const st of plan || []) for (const e of [0, .3, .7, 1])
     assert(Object.values(Fingers.hands(st, e)).every(h => h.pose && h.pose.every(Number.isFinite)), p.id + ': 手の姿勢がない');
-  const go = p.next && p.next[0].startsWith('#/play/') && item(p.next[0].slice(7));
+  const go = p.next && p.next[0].startsWith('#/2x2/play/') && item(p.next[0].slice(11));
   if (go) assert.equal(key(run(s, Train.algOf(p))), key(Train.startOf(go)), p.id + ': 次の手順につながらない');
 }
 // 絵の向き: 完成形では6面とも、4枚が1枚の絵になる

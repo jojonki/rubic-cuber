@@ -12,13 +12,27 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header id="top">
+  <a class="brand" href="#/">キューブ手順帳</a>
+  <div class="switch" role="navigation" aria-label="キューブの種類">
+    <a href="#/3x3/step/1" data-puzzle="3x3"><b>3×3</b><span>ふつうの</span></a>
+    <a href="#/2x2" data-puzzle="2x2"><b>2×2</b><span>トレイン</span></a>
+  </div>
+</header>
 <main id="view"></main>
 <nav id="nav" aria-label="メイン">
-  <a href="#/step/1" data-tab="step">ガイド</a>
-  <a href="#/list" data-tab="list">早見表</a>
-  <a href="#/triggers" data-tab="triggers">定番の動き</a>
-  <a href="#/moves" data-tab="moves">持ち方・記号</a>
-  <a href="#/train/0" data-tab="train">トレイン<span class="wide">2×2</span></a>
+  <div data-set="3x3">
+    <a href="#/3x3/step/1" data-tab="step">ガイド</a>
+    <a href="#/3x3/list" data-tab="list">早見表</a>
+    <a href="#/3x3/triggers" data-tab="triggers">定番の動き</a>
+    <a href="#/3x3/moves" data-tab="moves">持ち方・記号</a>
+  </div>
+  <div data-set="2x2">
+    <a href="#/2x2" data-tab="start">はじめに</a>
+    <a href="#/2x2/step/1" data-tab="step">ガイド</a>
+    <a href="#/2x2/moves" data-tab="moves">持ち方・記号</a>
+    <a href="#/2x2/credit" data-tab="credit">商品・出典</a>
+  </div>
   <div id="shelf"></div>
 </nav>
 <script src="cube.js"></script>

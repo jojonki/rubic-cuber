@@ -86,11 +86,12 @@
   const panelFigure = (step, g, p) => `<canvas class="mini" data-panel="${step}-${g}-${p}" aria-hidden="true"></canvas>`;
   // トレインキューブの置き方の図。id は train.js の ITEMS
   const trainFigure = id => `<canvas class="mini" data-train="${id}" aria-hidden="true"></canvas>`;
-  const gripFigure = back => `<canvas class="mini" data-grip="${back ? 'back' : 'front'}" aria-hidden="true"></canvas>`;
+  const cubeFigure = () => '<canvas class="mini" data-cube aria-hidden="true"></canvas>'; // そろった 3×3
+  const gripFigure = (back, size = 3) => `<canvas class="mini" data-grip="${back ? 'back' : 'front'}" data-size="${size}" aria-hidden="true"></canvas>`;
   function mountMoves(el) {
     const grips = [...el.querySelectorAll('canvas[data-grip]')].map(c => {
-      const back = c.dataset.grip === 'back' ? BACK_VIEW : HOME_VIEW, v = window.View3D ? new View3D(c, 0, back) : new CubeView(c, 0, back);
-      v.hands = Fingers.holdHands(); v.draw();
+      const back = c.dataset.grip === 'back' ? BACK_VIEW : HOME_VIEW, size = +c.dataset.size, v = window.View3D ? new View3D(c, 0, back, size) : new CubeView(c, 0, back, size);
+      v.hands = Fingers.holdHands(0, 0, size); v.draw();
       return v;
     });
     const views = [...el.querySelectorAll('canvas[data-move]')].map(c => {
@@ -98,6 +99,7 @@
       v.focus = v.hint = m; v.draw();
       return v;
     });
+    const cubes = [...el.querySelectorAll('canvas[data-cube]')].map(c => { const v = new CubeView(c, 0); v.draw(); return v; });
     const trains = [...el.querySelectorAll('canvas[data-train]')].map(c => {
       const p = Train.ITEMS.find(p => p.id === c.dataset.train), v = new CubeView(c, p ? p.step : 0, undefined, 2);
       if (p) v.state = Train.startOf(p);
@@ -109,7 +111,7 @@
       Object.assign(v, p); v.draw();
       return v;
     });
-    return () => [...grips, ...views, ...trains, ...panels].forEach(v => v.destroy());
+    return () => [...grips, ...views, ...cubes, ...trains, ...panels].forEach(v => v.destroy());
   }
 
   const HOME_VIEW = { yaw: -0.52, pitch: 0.56 };
@@ -253,5 +255,5 @@
     }
   }
 
-  root.Draw = { topView, trainTop, trainFigure, panelFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW, HOME_VIEW, COLORS, colorOf, arrowPath };
+  root.Draw = { topView, trainTop, trainFigure, panelFigure, cubeFigure, glyph, moveFigure, gripFigure, mountMoves, CubeView, BACK_VIEW, HOME_VIEW, COLORS, colorOf, arrowPath };
 })(window);

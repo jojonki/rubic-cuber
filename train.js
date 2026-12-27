@@ -39,23 +39,23 @@
     { id: 't2-side', step: 2, name: '黒がとなり（左向き）', count: '変形セクシー ×1', hold: '黒2つを右に。左手前の角は、黒が左を向く', chunks: times(vari, 1) },
     { id: 't2-side-2', step: 2, name: '黒がとなり（手前向き）', count: '変形セクシー ×2 → ななめへ', hold: '黒2つを右に。左手前の角は、黒が手前を向く',
       chunks: [...times(vari, 2), { m: 'U2' }], after: times(vari, 3),
-      tip: '2回まわすと「ななめに2つ」になる。U2 は、次の形に向きを合わせる動き。', next: ['#/play/t2-cross', '「黒がななめ」へ'] },
+      tip: '2回まわすと「ななめに2つ」になる。U2 は、次の形に向きを合わせる動き。', next: ['#/2x2/play/t2-cross', '「黒がななめ」へ'] },
     { id: 't2-cross', step: 2, name: '黒がななめ', count: '変形セクシー ×3', hold: '左手前の角の黒が、手前を向くように持つ', chunks: times(vari, 3),
       tip: '途中で形が変わっても、気にせず3回続ける。' },
     { id: 't2-none', step: 2, name: '黒が1つもない', count: '変形セクシー ×1〜2 → 見直す', hold: '向きはどこでもOK。これは1回で「1つ」になる例',
       chunks: [vari, { m: 'U2' }], after: times(vari, 2),
-      tip: '1〜2回で、ほかの形のどれかになる。形を見て、持つ向きを合わせて続ける。', next: ['#/play/t2-one', '「黒が1つ」へ'] },
+      tip: '1〜2回で、ほかの形のどれかになる。形を見て、持つ向きを合わせて続ける。', next: ['#/2x2/play/t2-one', '「黒が1つ」へ'] },
 
     { id: 't3-all', step: 3, part: true, name: '側面の前半を通しで見る', hold: '上は全部黒、踏切の絵はバラバラ', tip: '黄が2枚並んだ面から始める例。ほかの色でもやり方は同じ。', chunks: [
-      { label: '色を合わせる', m: 'U2' }, { label: '持ちかえ', m: 'y' }, ...swap], after: half, next: ['#/play/t3-left-2', '後半へ'] },
+      { label: '色を合わせる', m: 'U2' }, { label: '持ちかえ', m: 'y' }, ...swap], after: half, next: ['#/2x2/play/t3-left-2', '後半へ'] },
     { id: 't3-left', step: 3, name: '3面目がそろう', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: 'そろった面を左にする（図では黄）', chunks: swap, after: half,
-      tip: '終わると「ななめに2つ」の形になる。そのまま後半へ。', next: ['#/play/t3-left-2', '後半へ'] },
+      tip: '終わると「ななめに2つ」の形になる。そのまま後半へ。', next: ['#/2x2/play/t3-left-2', '後半へ'] },
     { id: 't3-left-2', step: 3, part: true, name: '3面目がそろう（後半）', hold: '前半が終わったまま、持ちかえない', chunks: half,
-      tip: '3回続けると側面もそろう。最後に上の段の向きを合わせて完成。', next: ['#/train/done', '完成！'] },
+      tip: '3回続けると側面もそろう。最後に上の段の向きを合わせて完成。', next: ['#/2x2/done', '完成！'] },
     { id: 't3-none', step: 3, name: '3面目がそろわない', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: '向きはどこでもOK', chunks: swap, after: [...times(vari, 3), { m: 'U' }, ...swap, ...half],
-      tip: '手順は「3面目がそろう」ときと同じ。終わったら、そのまま後半へ。', next: ['#/play/t3-none-2', '後半へ'] },
+      tip: '手順は「3面目がそろう」ときと同じ。終わったら、そのまま後半へ。', next: ['#/2x2/play/t3-none-2', '後半へ'] },
     { id: 't3-none-2', step: 3, part: true, name: '3面目がそろわない（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [...times(vari, 3), { m: 'U' }], after: [...swap, ...half],
-      tip: '上の段を回すと、3つ目の面がそろう。それを左にして、もう1周。', next: ['#/play/t3-left', '「3面目がそろう」へ'] },
+      tip: '上の段を回すと、3つ目の面がそろう。それを左にして、もう1周。', next: ['#/2x2/play/t3-left', '「3面目がそろう」へ'] },
   ];
   // STEP 1 の説明の絵。t1-all の流れを、n手目まで進めた所で切り出す
   //   lit = 色をつける白のパーツ（何個目か）, mark = 囲む場所（[位置, 面] なら1面だけ）, move = 次に回す矢印を出す, view = 見る向き（下・裏・左）
