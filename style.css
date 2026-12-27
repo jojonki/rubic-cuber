@@ -229,6 +229,10 @@ main > h2 { margin: 20px 0 8px; }
   .panels { clear: both; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; }
   .panels figure:nth-child(odd)::before { display: none; }
 }
+@media (min-width: 701px) and (max-width: 1200px) {
+  .panels.many { grid-template-columns: repeat(3, minmax(0, 170px)); row-gap: 12px; }
+  .panels.many figure:nth-child(3n+1)::before { display: none; }
+}
 
 /* 長い手順は、くり返しの区切りが見えるように詰めて並べる */
 .seq.long button { min-width: 26px; height: 34px; padding: 0 2px; font-size: 17px; }

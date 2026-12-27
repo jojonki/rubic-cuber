@@ -87,6 +87,9 @@
 
   // ---- トレインキューブ（2×2）
   const trainCard = p => `<a class="tile" href="#/play/${p.id}">${p.step === 1 ? trainFigure(p.id) : trainTop(Train.startOf(p), p.step)}<strong>${p.name}</strong><span class="recipe"><span class="named">${p.count}</span></span></a>`;
+  // 絵つきの手順（左から右へコマを読む）
+  const comic = step => `<ol class="todo comic">${Train.GUIDES[step].list.map((g, i) => `<li><b>${g.title}</b>${g.text}
+        <div class="panels${g.panels.length > 5 ? ' many' : ''}" style="--n:${g.panels.length}">${g.panels.map((p, k) => `<figure${p.ok ? ' class="ok"' : ''}>${panelFigure(step, i, k)}<figcaption>${p.cap}</figcaption></figure>`).join('')}</div>${g.small ? `<small>${g.small}</small>` : ''}</li>`).join('')}</ol>`;
   const trainTiles = n => [...groupBy(Train.ITEMS.filter(p => p.step === n && !p.part), 'group')].map(([g, ps]) =>
     `${g ? `<h2>${g}</h2>` : ''}<div class="tiles train${n < 3 ? ' many' : ''}">${ps.map(trainCard).join('')}</div>`).join('');
   const trainMove = (p, note) => `<article class="card"><h2>${p.name}</h2>
@@ -104,8 +107,7 @@
         `<li><a href="#/train/${n}">${trainFigure(id)}<span><small>STEP ${n}</small><strong>${t}</strong><small>${d}</small></span></a></li>`).join('')}</ol>
       <p class="note">図は、そのSTEPが終わったときの形。解き方は<a class="link" href="https://www.daaokacubeblog.com/4151/" target="_blank" rel="noopener">だーおかキューブ教室の2×2攻略法</a>をもとにしている。</p>`,
     () => `<header class="ask"><p>STEP 1・白（N700S）を下にそろえる</p><h1>白のパーツを4つ集める</h1><p class="look">1つずつ右下に運んで、入るまでセクシームーブをくり返す。灰色のパーツは無視。</p></header>
-      <ol class="todo comic">${Train.GUIDE.map((g, i) => `<li><b>${g.title}</b>${g.text}
-        <div class="panels" style="--n:${g.panels.length}">${g.panels.map((p, k) => `<figure${p.ok ? ' class="ok"' : ''}>${panelFigure(i, k)}<figcaption>${p.cap}</figcaption></figure>`).join('')}</div>${g.small ? `<small>${g.small}</small>` : ''}</li>`).join('')}</ol>
+      ${comic(1)}
       <a class="open whole" href="#/play/t1-all">1〜5を通しで動かして見る</a>
       <h2 class="lead">白の向きで、回数がわかる</h2><p class="look">入れたいパーツだけを見る。数えなくても、入るまでくり返せばOK。</p>
       ${trainTiles(1)}
@@ -113,13 +115,13 @@
       <p class="note">途中でほかのパーツが動いて見えても、そのまま続ければ元に戻る。灰色は気にしなくていい場所。</p>`,
     () => `<header class="ask"><p>STEP 2・上の面を黒（踏切）にする</p><h1>黒はいくつ上を向いている？</h1><p class="look">白の面を下にしたまま、図と同じ向きに持って変形セクシームーブ。踏切の絵は、まだバラバラでOK。<br>（ ）は、左手前の角にある黒の向き。</p></header>
       ${trainTiles(2)}
-      <a class="skip" href="#/train/3"><span>上が全部黒になった</span><b>STEP 3 へ</b></a>
+      <a class="skip" href="#/train/3"><span>上が全部黒になった（絵はバラバラでOK）</span><b>STEP 3 へ</b></a>
       <p class="note">図は真上から見たところで、下側が自分の手前。まわりの帯は、側面に見えている黒。途中で形が変わっても、決めた回数まで続ける。</p>`,
-    () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>3つ目の面は、そろう？</h1><p class="look">上の段を回してみて、横の面が1つ、丸ごとそろうかを見る。</p></header>
+    () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>踏切の絵をそろえる</h1><p class="look">上は全部黒なのに、絵がバラバラなときの手順。横の色を手がかりにすると、踏切の絵も最後にそろう。</p></header>
+      ${comic(3)}
+      <a class="open whole" href="#/play/t3-all">1〜2を通しで動かして見る</a>
+      <h2 class="lead">指使いも見る</h2><p class="look">上の段を回して、横の面が1つ丸ごとそろうかで選ぶ。</p>
       ${trainTiles(3)}
-      <ol class="todo"><li><b>前半</b>セクシームーブを3回、変形セクシームーブを1回、セクシームーブを3回。STEP 2 の「ななめに2つ」と同じ形になる。</li>
-        <li><b>後半</b>持ちかえずに、変形セクシームーブを3回。</li>
-        <li><b>仕上げ</b>上の段を回して合わせる。「3面目がそろわない」から始めたときは、3つ目の面がそろうので、それを左にしてもう1周。</li></ol>
       <a class="skip" href="#/train/done"><span>踏切の絵ができていたら、上の段を合わせるだけ</span><b>完成！</b></a>
       <p class="note">上の踏切の絵が正しくできていれば、角の位置も正しい。絵が見分けの手がかりになる。</p>`,
   ];

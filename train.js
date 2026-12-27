@@ -46,6 +46,8 @@
       chunks: [vari, { m: 'U2' }], after: times(vari, 2),
       tip: '1〜2回で、ほかの形のどれかになる。形を見て、持つ向きを合わせて続ける。', next: ['#/play/t2-one', '「黒が1つ」へ'] },
 
+    { id: 't3-all', step: 3, part: true, name: '側面の前半を通しで見る', hold: '上は全部黒、踏切の絵はバラバラ', tip: '黄が2枚並んだ面から始める例。ほかの色でもやり方は同じ。', chunks: [
+      { label: '色を合わせる', m: 'U2' }, { label: '持ちかえ', m: 'y' }, ...swap], after: half, next: ['#/play/t3-left-2', '後半へ'] },
     { id: 't3-left', step: 3, name: '3面目がそろう', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: 'そろった面を左にする（図では黄）', chunks: swap, after: half,
       tip: '終わると「ななめに2つ」の形になる。そのまま後半へ。', next: ['#/play/t3-left-2', '後半へ'] },
     { id: 't3-left-2', step: 3, part: true, name: '3面目がそろう（後半）', hold: '前半が終わったまま、持ちかえない', chunks: half,
@@ -56,12 +58,12 @@
       tip: '上の段を回すと、3つ目の面がそろう。それを左にして、もう1周。', next: ['#/play/t3-left', '「3面目がそろう」へ'] },
   ];
   // STEP 1 の説明の絵。t1-all の流れを、n手目まで進めた所で切り出す
-  //   lit = 色をつける白のパーツ（何個目か）, mark = 囲む場所（[位置, 面] なら1面だけ）, move = 次に回す矢印を出す, below = 下からのぞいた図
+  //   lit = 色をつける白のパーツ（何個目か）, mark = 囲む場所（[位置, 面] なら1面だけ）, move = 次に回す矢印を出す, view = 見る向き（下・裏・左）
   const DFL = [-1, -1, 1], DFR = [1, -1, 1], UFR = [1, 1, 1], UBR = [1, 1, -1], DBR = [1, -1, -1];
   const HOMES = [[1, -1, -1], [-1, -1, -1], [-1, -1, 1], [1, -1, 1]]; // 1〜4個目のパーツの完成位置
   const GUIDE = [
     { title: '1つ目を決める', text: '白のパーツならどれでもいい。左手前の下に置いて、ここを動かさないように進める。', panels: [
-      { n: 0, lit: 1, mark: DFL, cap: '左手前の下に置く' }, { n: 0, lit: 1, mark: [DFL, [0, -1, 0]], below: true, cap: '下から見ると<br>白が下向き' }] },
+      { n: 0, lit: 1, mark: DFL, cap: '左手前の下に置く' }, { n: 0, lit: 1, mark: [DFL, [0, -1, 0]], view: 'below', cap: '下から見ると<br>白が下向き' }] },
     { title: '2つ目を右下へ運ぶ', text: '右の列と上の段だけを回す。白の向きは気にしない。', small: '探すパーツが左奥の下にあるときは、先に奥の面を1回まわして動かす。', panels: [
       { n: 0, lit: 1, mark: [DFL, [0, 0, 1]], cap: '手前の色を見る<br>（この図では青）' }, { n: 0, lit: 2, mark: UBR, move: true, cap: '「白と青」を探して<br>上の段を回す' },
       { n: 1, lit: 2, mark: UFR, move: true, cap: '右の列を下へ' }, { n: 2, lit: 2, mark: DFR, cap: '右手前の下に着いた' }] },
@@ -72,14 +74,29 @@
       { n: 11, lit: 3, mark: DBR, move: true, cap: '「白と黄」を探して<br>右下へ運ぶ' }, { n: 28, lit: 3, mark: DFR, ok: true, cap: 'セクシームーブ<br>4回で入った' }] },
     { title: '4つ目：右上から入れる', text: 'もう一度持ちかえる。最後の白は、上の段にあれば右手前へ。もう右下にあるなら、そのまま始める。', panels: [
       { n: 28, lit: 3, move: true, cap: 'もう一度<br>右の面を手前へ' }, { n: 29, lit: 4, mark: UBR, move: true, cap: '最後の白を<br>上の段で右手前へ' },
-      { n: 30, lit: 4, mark: UFR, cap: 'ここからセクシームーブ<br>1〜5回' }, { n: 34, lit: 4, ok: true, cap: '入った<br>横の色も2つずつそろう' }, { n: 34, lit: 4, below: true, ok: true, cap: '下から見ると<br>N700Sが完成' }] },
+      { n: 30, lit: 4, mark: UFR, cap: 'ここからセクシームーブ<br>1〜5回' }, { n: 34, lit: 4, ok: true, cap: '入った<br>横の色も2つずつそろう' }, { n: 34, lit: 4, view: 'below', ok: true, cap: '下から見ると<br>N700Sが完成' }] },
   ];
-  function panelView(p) {
-    const moves = Cube.parse(algOf(ITEMS.find(x => x.id === 't1-all'))), state = Cube.apply(startOf(ITEMS.find(x => x.id === 't1-all')), moves.slice(0, p.n));
+  // STEP 3 の説明の絵。t3-all と、そのあとの後半の流れ
+  const BL = [-1, 1, -1], FL = [-1, 1, 1], BK = [0, 0, -1], FT = [0, 0, 1], LT = [-1, 0, 0];
+  const GUIDE3 = [
+    { title: '同じ色が2枚並んだ面を探す', text: '上の段の横を、ぐるっと1周見る。', small: 'どの面も2枚そろわないときは、向きを気にせず2と3をやる。終わったあと上の段を回すと1面そろうので、1からもう一度。', panels: [
+      { n: 0, cap: '上は全部黒<br>絵はバラバラ' }, { n: 0, view: 'back', mark: [[BL, BK], [UBR, BK]], cap: '裏から見た図<br>黄が2枚並んでいる' },
+      { n: 0, move: true, cap: '下が黄の面まで<br>上の段を回す' }, { n: 1, mark: [[FL, FT], [UFR, FT]], ok: true, cap: '黄の面が<br>丸ごとそろった' },
+      { n: 1, move: true, cap: 'キューブごと回して<br>黄を左へ' }, { n: 2, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: '黄が左<br>この向きで始める' }] },
+    { title: '前半', text: '持ちかえずに続ける。途中で白の面が崩れて見えても大丈夫。', panels: [
+      { n: 2, cap: 'はじめ' }, { n: 14, cap: 'セクシームーブ<br>3回' }, { n: 21, cap: '変形セクシームーブ<br>1回' }, { n: 33, cap: 'セクシームーブ<br>3回' }] },
+    { title: '後半', text: '同じ向きのまま、変形セクシームーブを3回。', panels: [
+      { n: 40, cap: '変形セクシームーブ<br>1回目' }, { n: 47, cap: '2回目' }, { n: 54, move: true, cap: '3回目で絵がそろう<br>上の段を回して合わせる' }, { n: 55, ok: true, cap: '完成' }] },
+  ];
+  const GUIDES = { 1: { id: 't1-all', list: GUIDE }, 3: { id: 't3-all', list: GUIDE3 } };
+  function panelView(p, step = 1) {
+    const it = ITEMS.find(x => x.id === GUIDES[step].id), moves = Cube.parse([it, { chunks: it.after || [] }].map(algOf).join(' ').trim()), state = Cube.apply(startOf(it), moves.slice(0, p.n));
     const lit = HOMES.slice(0, p.lit).map(String);
     // mark が数字なら、そのパーツがいまいる場所を囲む
     const mark = typeof p.mark === 'number' ? state.find(k => String(k.home) === String(HOMES[p.mark - 1])).pos : p.mark;
-    return { state, lit: k => lit.includes(String(k.home)), mark: mark && (Array.isArray(mark[0]) ? { pos: mark[0], n: mark[1] } : { pos: mark }), ok: !!p.ok, hint: p.move ? moves[p.n] : null, below: !!p.below };
+    // marks = [場所, 面] の並び（面がなければパーツ全体）
+    const marks = !mark ? [] : !Array.isArray(mark[0]) ? [[mark]] : Array.isArray(mark[0][0]) ? mark : [mark];
+    return { state, lit: p.lit ? k => lit.includes(String(k.home)) : () => true, marks: marks.map(([pos, n]) => ({ pos, n })), ok: !!p.ok, hint: p.move ? moves[p.n] : null, view: p.view };
   }
   const algOf = p => p.chunks.map(c => c.m).join(' ');
   const solved = () => Cube.solved().filter(k => k.pos.every(v => v)); // 2×2 は、3×3 の角だけ
@@ -113,19 +130,19 @@
     const f = FACES[color], shape = (fill, line, build) => { g.beginPath(); build(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } };
     g.scale(SIZE / 200, SIZE / 200); g.fillStyle = f.bg; g.fillRect(0, 0, 200, 200); g.lineJoin = g.lineCap = 'round';
     if (color === 'yellow') { // 踏切
-      // 商品写真を真正面に補正して測った位置。×はまん中より上、下の腕の先とランプは下の2マスに入る
-      const GOLD = '#ecb03f', STRIPE = '#54454e', GREY = '#7a6e79', bar = (c, x, y, w, h, r = 0) => shape(c, 0, () => g.roundRect(x, y, w, h, r));
-      bar(STRIPE, 93, 36, 14, 14); bar(GREY, 88, 21, 24, 19.5, 4);
-      bar(STRIPE, 92.6, 97, 14.8, 11); bar(GOLD, 92.6, 108, 14.8, 14); bar(GOLD, 92.6, 168, 14.8, 21); bar(STRIPE, 92.6, 189, 14.8, 11);
-      for (const s of [1, -1]) { // 先から、黄・黒・黄。重なる所は黒
-        g.save(); g.translate(100, 75.5); g.rotate(s * 37.5 * Math.PI / 180);
-        bar(GOLD, -70, -9.6, 140, 19.2, 3); for (const x of [-50.5, 30]) bar(STRIPE, x, -9.6, 20.5, 19.2);
-        g.restore();
-      }
-      shape(STRIPE, 0, () => { g.moveTo(100, 63.4); g.lineTo(115.8, 75.5); g.lineTo(100, 87.6); g.lineTo(84.2, 75.5); });
-      bar(GREY, 56, 130, 88, 8.5);
-      for (const x of [56, 144]) { shape(GREY, 0, () => g.arc(x, 153, 23.7, 0, 7)); shape('#d8121f', 0, () => g.arc(x, 153, 16, 0, 7)); }
-      bar(GREY, 89, 122, 22, 46.5, 5);
+      // 実物の写真を真正面に補正して測った位置。×はまん中より上、下の腕の先とランプは下の2マスに入る。全体に白いふちが付く
+      const GOLD = '#f0b840', WHITE = '#fbfbf4', bar = (c, x, y, w, h, r = 0) => shape(c, 0, () => g.roundRect(x, y, w, h, r));
+      const arms = build => { for (const s of [1, -1]) { g.save(); g.translate(100, 75.5); g.rotate(s * 37.5 * Math.PI / 180); build(); g.restore(); } };
+      arms(() => bar(WHITE, -77.5, -17, 155, 34, 9)); bar(WHITE, 80.5, 13, 39, 50, 8);
+      for (const x of [56, 144]) shape(WHITE, 0, () => g.arc(x, 153, 31.5, 0, 7));
+      shape(WHITE, 0, () => { g.moveTo(100, 76); g.lineTo(146, 122); g.lineTo(144, 184.5); g.quadraticCurveTo(118, 186, 117, 200); g.lineTo(83, 200); g.quadraticCurveTo(82, 186, 56, 184.5); g.lineTo(54, 122); });
+      bar(INK, 92.6, 36, 14.8, 14); bar(INK, 88, 20, 24, 19, 2);
+      bar(INK, 92.6, 90, 14.8, 18); bar(GOLD, 92.6, 108, 14.8, 14); bar(GOLD, 92.6, 168, 14.8, 21); bar(INK, 92.6, 189, 14.8, 11);
+      arms(() => { bar(GOLD, -70, -9.6, 140, 19.2, 2); for (const x of [-50.5, 30]) bar(INK, x, -9.6, 20.5, 19.2); }); // 先から、黄・黒・黄。重なる所は黒
+      shape(INK, 0, () => { g.moveTo(100, 63.4); g.lineTo(115.8, 75.5); g.lineTo(100, 87.6); g.lineTo(84.2, 75.5); });
+      bar(INK, 56, 130, 88, 7);
+      for (const x of [56, 144]) { shape(INK, 0, () => g.arc(x, 153, 23.7, 0, 7)); shape('#e8432e', 0, () => g.arc(x, 153, 16, 0, 7)); }
+      bar(INK, 89, 122, 22, 46.5, 3);
       return;
     }
     const look = {
@@ -143,12 +160,12 @@
     shape(null, 7, body);
     shape(INK, 0, () => { g.moveTo(74, 58); g.quadraticCurveTo(100, 24, 126, 58); g.quadraticCurveTo(100, 72, 74, 58); });
     for (const s of [-1, 1]) shape('#fff6c9', 4, () => g.ellipse(100 + s * 36, 128, 11, 6, s * -.5, 0, 7));
-    const text = f.name.replace('ドクターイエロー', 'Dr.イエロー');
+    const text = { white: 'SHINKANSEN', green: 'HAYABUSA', blue: 'KAGAYAKI', orange: 'KOMACHI', red: 'Dr.YELLOW' }[color]; // 実物と同じ文字
     g.font = '900 27px "Hiragino Sans", "Noto Sans JP", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 9; g.strokeStyle = INK; g.strokeText(text, 100, 178, 188); g.fillStyle = '#fff'; g.fillText(text, 100, 178, 188);
   }
   const sheet = color => sheets[color] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = SIZE; paint(color, c.getContext('2d')); return c; })();
   const url = color => (sheet(color).url ||= sheet(color).toDataURL());
 
-  root.Train = { SEXY, VAR, GUIDE, HOMES, panelView, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, crop, sheet, url, SIZE };
+  root.Train = { SEXY, VAR, GUIDES, HOMES, panelView, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, crop, sheet, url, SIZE };
 })(typeof window === 'undefined' ? globalThis : window);

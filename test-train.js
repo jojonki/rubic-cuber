@@ -12,9 +12,9 @@ const run = (s, alg) => apply(s, parse(alg)), done = key(Train.solved()), item =
 for (const p of Train.ITEMS) {
   const s = Train.startOf(p), rest = (p.after || []).map(c => c.m).join(' ');
   assert.equal(key(run(s, [Train.algOf(p), rest].join(' ').trim())), done, p.id);
-  if (p.step >= 2) for (const k of s) if (k.home[1] < 0) assert.deepEqual([k.pos, k.n], [k.home, k.homeN], p.id + ': 完全1面が崩れている');
+  if (p.step >= 2) for (const k of p.id === 't3-all' ? run(s, 'y') : s) if (k.home[1] < 0) assert.deepEqual([k.pos, k.n], [k.home, k.homeN], p.id + ': 完全1面が崩れている');
   const plan = Fingers.plan(parse(Train.algOf(p)), 2);
-  assert(plan || p.id === 't1-all', p.id + ': 指使いがない'); // 持ちかえ（y）を含む通しは、キューブだけで見せる
+  assert(plan || ['t1-all', 't3-all'].includes(p.id), p.id + ': 指使いがない'); // 持ちかえ（y）を含む通しは、キューブだけで見せる
   for (const st of plan || []) for (const e of [0, .3, .7, 1])
     assert(Object.values(Fingers.hands(st, e)).every(h => h.pose && h.pose.every(Number.isFinite)), p.id + ': 手の姿勢がない');
   const go = p.next && p.next[0].startsWith('#/play/') && item(p.next[0].slice(7));
@@ -25,18 +25,29 @@ for (const k of Train.solved()) assert.deepEqual(Train.art(k).up.map(Math.round)
 
 // STEP 1 の絵: 囲んだ場所に、説明しているパーツが本当にいること
 const whereIs = (s, i) => s.find(k => String(k.home) === String(Train.HOMES[i - 1]) && k.color === 'white');
-for (const g of Train.GUIDE) for (const p of g.panels) {
+for (const g of Train.GUIDES[1].list) for (const p of g.panels) {
   const v = Train.panelView(p), DOWN = '0,-1,0';
   assert.equal(String(whereIs(v.state, 1).n), DOWN);
   for (let i = 1; i < p.lit; i++) assert.equal(String(whereIs(v.state, i).n), DOWN, p.cap); // 前に入れたパーツは崩れない
   if (p.ok) for (let i = 1; i <= p.lit; i++) { const k = whereIs(v.state, i); assert.equal(String(k.n), DOWN, p.cap); assert.equal(k.pos[1], -1, p.cap); }
-  if (v.mark && !p.cap.includes('ここ<br>')) assert.equal(String(whereIs(v.state, p.lit).pos), String(v.mark.pos), p.cap);
+  if (v.marks.length && !p.cap.includes('ここ<br>')) assert.equal(String(whereIs(v.state, p.lit).pos), String(v.marks[0].pos), p.cap);
   if (v.hint) assert.equal(v.hint.name, p.cap.includes('右の面を手前') ? 'y' : p.cap.includes('上の段') ? 'U' : p.n === 1 ? "R'" : 'R', p.cap);
 }
 { // 説明に出てくる色
   const s = n => Train.panelView({ n, lit: 1 }).state, D = [-1, -1, 1];
   assert.equal(at(s(0), D, F), 'blue'); assert.equal(at(s(11), D, F), 'red'); assert.equal(at(s(10), D, F), at(s(10), [1, -1, 1], F));
   assert.equal(key(s(34)).length, done.length);
+}
+
+// STEP 3 の絵: 囲んだ2枚が同じ色で、説明どおりにそろっていくこと
+{
+  const [find, first, last] = Train.GUIDES[3].list.map(g => g.panels.map(p => ({ ...Train.panelView(p, 3), cap: p.cap })));
+  for (const v of [...find, ...first, ...last]) if (v.marks.length) for (const m of v.marks) assert.equal(at(v.state, m.pos, m.n), 'red', v.cap); // 3×3 の red = 黄
+  for (const v of find) assert(v.state.every(k => k.pos[1] < 0 || k.n[1] !== 1 || k.color === BLACK), v.cap);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) { assert.equal(at(find[3].state, [x, y, 1], F), 'red'); assert.equal(at(find[5].state, [-1, y, x], L), 'red'); }
+  assert.equal(key(first[0].state), key(Train.startOf(item('t3-left')))); assert.equal(key(first[3].state), key(Train.startOf(item('t3-left-2'))));
+  for (const k of last[2].state) if (k.color === BLACK) assert.equal(k.n[1], 1);
+  assert.equal(last[2].hint.name, "U'"); assert.equal(key(last[3].state), done);
 }
 
 // 説明どおりの向きから始まること

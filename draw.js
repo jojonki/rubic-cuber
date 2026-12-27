@@ -82,8 +82,8 @@
 
   // 1手分の立体図。動く層だけ色をつけて矢印を重ねる。HTMLに置いたあと mountMoves で描く
   const moveFigure = (name, size = 3) => `<canvas class="mini" data-move="${name}" data-size="${size}" aria-hidden="true"></canvas>`;
-  // STEP 1 の説明の絵。g-p = train.js の GUIDE の g 番目の p 枚目
-  const panelFigure = (g, p) => `<canvas class="mini" data-panel="${g}-${p}" aria-hidden="true"></canvas>`;
+  // 絵つき説明のコマ。step-g-p = train.js の GUIDES[step] の g 番目の p 枚目
+  const panelFigure = (step, g, p) => `<canvas class="mini" data-panel="${step}-${g}-${p}" aria-hidden="true"></canvas>`;
   // トレインキューブの置き方の図。id は train.js の ITEMS
   const trainFigure = id => `<canvas class="mini" data-train="${id}" aria-hidden="true"></canvas>`;
   const gripFigure = back => `<canvas class="mini" data-grip="${back ? 'back' : 'front'}" aria-hidden="true"></canvas>`;
@@ -105,7 +105,7 @@
       return v;
     });
     const panels = [...el.querySelectorAll('canvas[data-panel]')].map(c => {
-      const [g, i] = c.dataset.panel.split('-'), p = Train.panelView(Train.GUIDE[g].panels[i]), v = new CubeView(c, 1, p.below ? BELOW_VIEW : undefined, 2);
+      const [step, g, i] = c.dataset.panel.split('-'), { view, ...p } = Train.panelView(Train.GUIDES[step].list[g].panels[i], step), v = new CubeView(c, 1, { below: BELOW_VIEW, back: BACK_VIEW, left: LEFT_VIEW }[view], 2);
       Object.assign(v, p); v.draw();
       return v;
     });
@@ -114,6 +114,7 @@
 
   const HOME_VIEW = { yaw: -0.52, pitch: 0.56 };
   const BACK_VIEW = { yaw: Math.PI - 0.52, pitch: 0.5 }; // 奥・左・上が見える
+  const LEFT_VIEW = { yaw: 0.52, pitch: 0.56 }; // 手前・左・上が見える
   const BELOW_VIEW = { yaw: -0.52, pitch: -0.72 }; // 手前・右・下が見える
   const CAM = 9;
 
@@ -201,7 +202,7 @@
           face(k.pos.map((v, i) => v + k.n[i] * 0.51), k.n, 0.43, 0.43,
             this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]) ? '#b4bbc2' : colorOf(k, this.step), 0.16);
       }
-      if (this.mark) this.drawMark(this.mark, eye);
+      for (const m of this.marks || []) this.drawMark(m, eye);
       if (this.hint && !this.turn) this.drawHint(this.hint);
     }
     // 2×2 のパーツ1つ（n があればその1面だけ）を枠で囲む。入ったときは緑、それ以外はピンク
