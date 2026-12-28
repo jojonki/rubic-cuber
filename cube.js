@@ -14,10 +14,11 @@
     M: { axis: 0, layers: [0], dir: 1 },
     r: { axis: 0, layers: [0, 1], dir: -1 }, f: { axis: 2, layers: [0, 1], dir: -1 },
     y: { axis: 1, layers: [-1, 0, 1], dir: -1 }, // キューブごと持ちかえる（右の面が手前に来る）
+    z: { axis: 2, layers: [-1, 0, 1], dir: -1 }, // z2 = 手前の面はそのまま、上下をひっくり返す
   };
 
   function parseMove(s) {
-    const m = /^([RLUDFBMrfy])(2?)('?)$/.exec(s);
+    const m = /^([RLUDFBMrfyz])(2?)('?)$/.exec(s);
     if (!m) throw new Error('不明な回転記号: ' + s);
     const base = MOVES[m[1]];
     return { name: s, face: m[1], axis: base.axis, layers: base.layers,

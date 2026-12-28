@@ -107,7 +107,7 @@
       return v;
     });
     const panels = [...el.querySelectorAll('canvas[data-panel]')].map(c => {
-      const [step, g, i] = c.dataset.panel.split('-'), { view, ...p } = Train.panelView(Train.GUIDES[step].list[g].panels[i], step), v = new CubeView(c, 1, { below: BELOW_VIEW, back: BACK_VIEW, left: LEFT_VIEW }[view], 2);
+      const [step, g, i] = c.dataset.panel.split('-'), { view, ...p } = step === 'choice' ? Train.panelView(Train.CHOICE[i], i) : Train.panelView(Train.GUIDES[step].list[g].panels[i], step), v = new CubeView(c, 1, { below: BELOW_VIEW, back: BACK_VIEW, left: LEFT_VIEW }[view], 2);
       Object.assign(v, p); v.draw();
       return v;
     });

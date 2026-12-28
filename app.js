@@ -94,7 +94,7 @@
         `<a href="#/3x3/play/${m.replace("'", '-')}">${moveFigure(m)}<b>${m}</b><span>${describe(m).what}</span></a>`).join('')).join('')}</div></section>`;
 
   // ---- トレインキューブ（2×2）
-  const trainCard = p => `<a class="tile" href="#/2x2/play/${p.id}">${p.step === 1 ? trainFigure(p.id) : trainTop(Train.startOf(p), p.step)}<strong>${p.name}</strong><span class="recipe"><span class="named">${p.count}</span></span></a>`;
+  const trainCard = p => `<a class="tile" href="#/2x2/play/${p.id}">${p.step === 1 ? trainFigure(p.id) : trainTop(Train.startOf(p), p.step)}<strong>${p.name}</strong><span class="recipe"><span class="named">${p.count || '変形 ×3'}</span></span></a>`;
   // 絵つきの手順（左から右へコマを読む）
   const comic = step => `<ol class="todo comic">${Train.GUIDES[step].list.map((g, i) => `<li><b>${g.title}</b>${g.text}
         <div class="panels${g.panels.length > 5 ? ' many' : ''}" style="--n:${g.panels.length}">${g.panels.map((p, k) => `<figure${p.ok ? ' class="ok"' : ''}>${panelFigure(step, i, k)}<figcaption>${p.cap}</figcaption></figure>`).join('')}</div>${g.small ? `<small>${g.small}</small>` : ''}</li>`).join('')}</ol>`;
@@ -119,20 +119,45 @@
       <a class="open whole" href="#/2x2/play/t1-all">1〜5を通しで動かして見る</a>
       <h2 class="lead">白の向きで、回数がわかる</h2><p class="look">入れたいパーツだけを見る。数えなくても、入るまでくり返せばOK。</p>
       ${trainTiles(1)}
-      <a class="skip" href="#/2x2/step/2"><span>白い面と、まわりの側面がそろった</span><b>STEP 2 へ</b></a>
+      <a class="skip" href="#/2x2/step/2"><span>白い面と、まわりの横の色も2つずつそろった</span><b>STEP 2 へ</b></a>
+      <p class="note">白い面だけそろって横の色が合わないときは、そのまま進んで <a class="link" href="#/2x2/step/3/base">STEP 3 の「下の段を直す」</a>で直してもいい。</p>
       <p class="note">途中でほかのパーツが動いて見えても、そのまま続ければ元に戻る。灰色は気にしなくていい場所。</p>`,
-    () => `<header class="ask"><p>STEP 2・上の面を黒（踏切）にする</p><h1>黒はいくつ上を向いている？</h1><p class="look">白の面を下にしたまま、図と同じ向きに持って変形セクシームーブ。踏切の絵は、まだバラバラでOK。<br>（ ）は、左手前の角にある黒の向き。</p></header>
+    () => `<header class="ask"><p>STEP 2・上の面を黒（踏切）にする</p><h1>形しらべ</h1><p class="look">白の面を下にして、キューブを真上から見る。<b>黒がどこにあるか</b>を、角ごとに1つずつ、3か所押す（残り1つは自動で決まる）。</p></header>
+      <section class="finder"><div class="pad"></div><div class="answer" aria-live="polite"></div></section>
+      <h2 class="lead">形の一覧（全部で7つ）</h2><p class="look">上が全部黒でないときは、必ずこのどれか。図と同じ向きになるまで、上の段を回してから始める。まわりの黒い帯は、横を向いている黒。</p>
       ${trainTiles(2)}
       <a class="skip" href="#/2x2/step/3"><span>上が全部黒になった（絵はバラバラでOK）</span><b>STEP 3 へ</b></a>
-      <p class="note">図は真上から見たところで、下側が自分の手前。まわりの帯は、側面に見えている黒。途中で形が変わっても、決めた回数まで続ける。</p>`,
-    () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>踏切の絵をそろえる</h1><p class="look">上は全部黒なのに、絵がバラバラなときの手順。横の色を手がかりにすると、踏切の絵も最後にそろう。</p></header>
-      ${comic(3)}
-      <a class="open whole" href="#/2x2/play/t3-all">1〜2を通しで動かして見る</a>
-      <h2 class="lead">指使いも見る</h2><p class="look">上の段を回して、横の面が1つ丸ごとそろうかで選ぶ。</p>
-      ${trainTiles(3)}
-      <a class="skip" href="#/2x2/done"><span>踏切の絵ができていたら、上の段を合わせるだけ</span><b>完成！</b></a>
-      <p class="note">上の踏切の絵が正しくできていれば、角の位置も正しい。絵が見分けの手がかりになる。</p>`,
+      <p class="note">「変形」は変形セクシームーブ。U は上の段を左へ1回、U2 は半回転。途中で白い面が崩れて見えても、最後まで回せば戻る。</p>`,
+    sub => (STEP3[sub] || STEP3.choose)(),
   ];
+  const choice = (page, q, title, text) => `<a class="choice" href="#/2x2/step/3/${page}">${panelFigure('choice', 0, page)}<span><small>${q}</small><strong>${title}</strong><span>${text}</span></span></a>`;
+  const step3Head = (title, text) => `<header class="ask"><p>STEP 3・残りの側面をそろえる<a class="help" href="#/2x2/step/3">見分けにもどる</a></p><h1>${title}</h1><p class="look">${text}</p></header>`;
+  const STEP3 = {
+    choose: () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>横の色を見る</h1><p class="look">上は全部黒になったあと。上から順に見て、当てはまったものへ進む。</p></header>
+      <div class="choices">
+        ${choice('base', '① まず下の段', '横の2枚が、ちがう色の面がある', '白はそろっていても、下の段の場所がちがう。先に下を直す。')}
+        ${choice('pair', '② 下はそろっている。上の段は？', '2枚が同じ色の面が、1つある', 'その面を左にして、1周で完成。')}
+        ${choice('none', '③ 下はそろっている。上の段は？', 'どの面も、2枚の色がちがう', 'どの向きでもいいので1周。そのあと②をやると完成。')}
+      </div>
+      <a class="skip" href="#/2x2/done"><span>上の段も4面とも2枚が同じ色。上の段を回して合わせるだけ</span><b>完成！</b></a>
+      <p class="note">4つの面を、ぐるっと1周見てから決める。上の段と下の段の色が合っていなくても、段ごとに2枚が同じ色ならそろっている。</p>`,
+    pair: () => `${step3Head('上の段に、2枚並んだ面がある', '並んだ面を左にして、前半と後半。踏切の絵も最後にそろう。')}
+      ${comic('pair')}
+      <a class="open whole" href="#/2x2/play/t3-all">1〜2を通しで動かして見る</a>
+      <h2 class="lead">指使いも見る</h2>
+      <div class="tiles train">${['t3-left', 't3-left-2'].map(id => trainCard(Train.ITEMS.find(p => p.id === id))).join('')}</div>`,
+    none: () => `${step3Head('上の段に、2枚並んだ面がない', '1周すると「2枚並んだ面がある」に変わる。全部で2周する。')}
+      ${comic('none')}
+      <h2 class="lead">指使いも見る</h2>
+      <div class="tiles train">${['t3-none', 't3-none-2'].map(id => trainCard(Train.ITEMS.find(p => p.id === id))).join('')}</div>
+      <a class="skip" href="#/2x2/step/3/pair"><span>2枚並んだ面ができた</span><b>もう1周</b></a>`,
+    base: () => `${step3Head('下の段の横がちがう色', '白と黒を逆にして、いつもの手順で下の段を直す。')}
+      ${comic('base')}
+      <a class="open whole" href="#/2x2/play/t3-base">通しで動かして見る</a>
+      <a class="skip" href="#/2x2/step/3"><span>下の段が、4面ともそろった</span><b>見分けにもどる</b></a>
+      <p class="note">STEP 1 で「横の色も2つずつそろう」まで確かめておくと、この手順はいらない。</p>`,
+  };
+
   const trainTabs = n => `<div class="steps three" role="navigation" aria-label="トレインキューブの手順">${Train.STEPS.slice(1).map(s =>
     `<a href="#/2x2/step/${s.n}"${s.n === n ? ' aria-current="step"' : ''}><b>${s.n}</b>${s.name}</a>`).join('')}</div>`;
   const ext = (href, text) => `<a class="link" href="${href}" target="_blank" rel="noopener">${text}</a>`;
@@ -160,15 +185,51 @@
       <div class="notation">${['R', "R'", 'U', "U'", 'U2', 'F', "F'", 'y'].map(m =>
         `<a href="#/2x2/play/${m.replace("'", '-')}">${moveFigure(m, 2)}<b>${m}</b><span>${describe(m).what}${m === 'y' ? '（持ちかえ）' : ''}</span></a>`).join('')}</div></section>`;
   const trainDone = () => `<section class="done">${trainTop(Train.solved(), 0)}<h1>完成！</h1><p>6面とも、電車と踏切の絵がそろった。</p><a class="primary" href="#/2x2/step/1">もう一度（STEP 1）</a></section>`;
-  const trainStep = arg => { const n = Math.min(3, Math.max(1, parseInt(arg, 10) || 1)); return trainTabs(n) + TRAIN[n](); };
+  const trainStep = (arg, sub) => { const n = Math.min(3, Math.max(1, parseInt(arg, 10) || 1)); return trainTabs(n) + TRAIN[n](sub); };
+
+  // 形しらべ: 角ごとに黒の向き（0=上 x=左右 z=手前か奥）を選ぶ。戻ってきても選んだ形は残る
+  let picked = ['', '', '', ''], auto = -1;
+  const spell = path => path.reduce((a, m) => { const k = m === Train.VAR ? '変形セクシー' : { U: '上の段を左へ1回', "U'": '上の段を右へ1回', U2: '上の段を半回転' }[m], l = a[a.length - 1]; l && l.k === k ? l.n++ : a.push({ k, n: 1 }); return a; }, []);
+  function mountFinder(el) {
+    const pad = el.querySelector('.pad'), answer = el.querySelector('.answer');
+    // 真上から見た並び。c = 角（左手前・右手前・右奥・左奥）, v = 黒の向き, r/k = 行と列
+    const CELLS = [[3, 'z', 1, 2, '奥'], [2, 'z', 1, 3, '奥'], [3, 'x', 2, 1, '左'], [3, '0', 2, 2, '上'], [2, '0', 2, 3, '上'], [2, 'x', 2, 4, '右'],
+      [0, 'x', 3, 1, '左'], [0, '0', 3, 2, '上'], [1, '0', 3, 3, '上'], [1, 'x', 3, 4, '右'], [0, 'z', 4, 2, '手前'], [1, 'z', 4, 3, '手前']];
+    const NAMES = ['左手前', '右手前', '右奥', '左奥'];
+    // 角のねじれの合計は必ず3の倍数なので、3つ決まれば残りは1通り
+    const fill = () => {
+      const open = picked.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+      if (open.length !== 1) return;
+      const fit = ['0', 'x', 'z'].find(v => Train.pathOf(picked.map((p, i) => i === open[0] ? v : p).join('')));
+      picked[open[0]] = fit; auto = open[0];
+    };
+    const draw = () => {
+      pad.innerHTML = CELLS.map(([c, v, r, k, w]) => `<button class="${v === '0' ? 'top' : 'side'}${picked[c] ? '' : ' open'}" style="grid-area:${r}/${k}" data-c="${c}" data-v="${v}" aria-pressed="${picked[c] === v}" aria-label="${NAMES[c]}の角、黒が${w}向き"></button>`).join('') + '<span class="near">手前（自分側）</span>';
+      const left = picked.filter(v => !v).length, key = picked.join(''), path = !left && Train.pathOf(key);
+      answer.innerHTML = left === 4 ? '<p class="wait">黒いマスを押すと、ここに手順が出る。</p>'
+        : left ? `<p class="wait">あと${left - 1}か所。</p><button class="clear">最初から</button>`
+        : !path ? '<p><b>この組み合わせは起こらない。</b>もう一度、黒の場所を見直す。何度見ても同じなら、角のパーツが1つ、その場でねじれているかもしれない。</p><button class="clear">最初から</button>'
+        : !path.length ? '<p><b>上は全部黒。</b>STEP 2 は終わり。</p><a class="primary" href="#/2x2/step/3">STEP 3 へ</a><button class="clear">最初から</button>'
+        : `<p><small>${Train.shapeOf(key).name}</small></p><ol>${spell(path).map(({ k, n }) => `<li>${k}${n > 1 ? ` <b>×${n}</b>` : k === '変形セクシー' ? ' <b>×1</b>' : ''}</li>`).join('')}</ol>
+          <a class="primary" href="#/2x2/play/o-${key}">この形から動かして見る</a><button class="clear">最初から</button>`;
+    };
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('clear')) { picked = ['', '', '', '']; auto = -1; }
+      else { const c = +b.dataset.c; if (auto >= 0 && c !== auto) picked[auto] = ''; auto = -1; picked[c] = b.dataset.v; fill(); }
+      draw();
+      if (b.dataset.c) pad.querySelector(`[data-c="${b.dataset.c}"][data-v="${b.dataset.v}"]`).focus({ preventScroll: true });
+    };
+    draw();
+  }
 
   function findItem(puzzle, id) {
     const single = MOVE_TEXT[id[0]] && /^.[-2]?$/.test(id) || id === 'y', m = id.replace('-', "'");
     if (puzzle === '2x2') {
       if (single) return { title: `${m} の動き`, sub: '2×2・記号', size: 2, train: 0, tip: describe(m).what + '。', chunks: [{ m }], start: Train.solved(), back: '#/2x2/moves' };
-      const q = Train.ITEMS.find(p => p.id === id);
+      const q = id.startsWith('o-') ? Train.turnItem(id.slice(2)) : Train.ITEMS.find(p => p.id === id);
     if (q) return { title: q.name, sub: `2×2 トレイン${q.step ? `・STEP ${q.step} ${Train.STEPS[q.step].name}` : ''}`, train: q.step, size: 2, hold: q.hold, tip: q.tip, chunks: q.chunks, start: q.step ? Train.startOf(q) : Train.solved(),
-      back: q.step ? `#/2x2/step/${q.step}` : '#/2x2', next: q.next || (q.step === 1 ? ['#/2x2/step/2', 'STEP 2 へ'] : q.step === 2 ? ['#/2x2/step/3', 'STEP 3 へ'] : null) };
+      back: q.step ? `#/2x2/step/${q.step}${q.page ? '/' + q.page : ''}` : '#/2x2', next: q.next || (q.step === 1 ? ['#/2x2/step/2', 'STEP 2 へ'] : q.step === 2 ? ['#/2x2/step/3', 'STEP 3 へ'] : null) };
       return null;
     }
     const p = PATTERNS.find(p => p.id === id);
@@ -232,7 +293,7 @@
       const end = active >= moves.length, now = $('.now');
       if (end) {
         const next = it.next ? it.next : it.step === 4 ? ['#/3x3/done', '完成！'] : it.step ? [`#/3x3/step/${it.step + 1}`, `STEP ${it.step + 1}「${STEPS[it.step].name}」へ`] : null;
-        now.innerHTML = `<div class="finish"><p>${it.step ? `STEP ${it.step} クリア` : !it.next ? 'ここまで！' : it.next[0].startsWith('#/2x2/play/') ? 'つづきがある' : it.train === 3 ? '6面そろった' : `STEP ${it.train} クリア`}</p>${next ? `<a class="primary" href="${next[0]}">${next[1]}</a>` : ''}</div>`;
+        now.innerHTML = `<div class="finish"><p>${it.step ? `STEP ${it.step} クリア` : !it.next ? 'ここまで！' : it.next[0].startsWith('#/2x2/play/') ? 'つづきがある' : it.next[0] === '#/2x2/done' ? '6面そろった' : it.train === 3 ? '下の段が直った' : `STEP ${it.train} クリア`}</p>${next ? `<a class="primary" href="${next[0]}">${next[1]}</a>` : ''}</div>`;
       } else {
         const m = moves[active].name, d = describe(m), h = hands && Fingers.summary(plan[active]);
         now.innerHTML = `${glyph(m)}<b>${m}</b><p><strong>${d.what}</strong>${h ? `${h.regrip ? `<em>${h.regrip}</em>` : active === 0 ? `<em>はじめは右の親指を${Fingers.THUMB_AT[plan[0].w]}に${plan[0].lw ? `、左の親指を${Fingers.THUMB_AT[plan[0].lw]}に` : ''}</em>` : ''}<span class="push">${h.text}</span><span>${h.hold ? `支える：${h.hold}` : ''}${h.lift ? `　浮かせる：${h.lift}` : ''}</span>` : ''}</p>`;
@@ -370,7 +431,7 @@
     '2x2': { start: TRAIN[0], step: trainStep, moves: trainMovesPage, credit: creditPage, done: trainDone },
   };
   function route() {
-    const [, puzzle, name, arg] = location.hash.split('/'), pages = PAGES[puzzle];
+    const [, puzzle, name, arg, sub] = location.hash.split('/'), pages = PAGES[puzzle];
     if (puzzle && !pages) { location.replace(moved(puzzle, name)); return; }
     cleanup?.(); cleanup = null;
     const playing = !!pages && name === 'play', page = !pages ? 'home' : playing || pages[name] ? name : Object.keys(pages)[0], train = puzzle === '2x2';
@@ -385,8 +446,9 @@
       shelf.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
       playPage(puzzle, arg || ''); return;
     }
-    view.innerHTML = pages ? pages[page](arg) + (train && page !== 'credit' ? unofficial() : '') : homePage();
+    view.innerHTML = pages ? pages[page](arg, sub) + (train && page !== 'credit' ? unofficial() : '') : homePage();
     cleanup = mountMoves(view);
+    const finder = view.querySelector('.finder'); if (finder) mountFinder(finder);
     if (pages && !train && page !== 'done') lastBrowse = location.hash;
   }
   window.addEventListener('hashchange', route);

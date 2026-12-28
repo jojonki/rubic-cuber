@@ -109,7 +109,8 @@ for (const size of SIZES) {
 }
 const singles = Object.keys(Algs.MOVE_TEXT).flatMap(f => [f, f + "'"]);
 const algs = [...Algs.PATTERNS.map(Algs.algOf), ...Algs.TRIGGERS.map(t => t.alg), ...singles, 'R2'].map(a => [a, 3]);
-algs.push(...Train.ITEMS.map(p => [Train.algOf(p), 2]), ...['R', 'U', 'F'].flatMap(f => [[f, 2], [f + "'", 2]]));
+const turns = [...'0xz'].flatMap(a => [...'0xz'].flatMap(b => [...'0xz'].flatMap(c => [...'0xz'].map(d => Train.turnItem(a + b + c + d))))).filter(Boolean); // 形しらべの答え
+algs.push(...[...Train.ITEMS.filter(p => Fingers.plan(Cube.parse(Train.algOf(p)), 2)), ...turns].map(p => [Train.algOf(p), 2]), ...['R', 'U', 'F'].flatMap(f => [[f, 2], [f + "'", 2]]), ['U2', 2]);
 let worst = 0;
 for (const [alg, size] of algs.filter(a => SIZES.includes(a[1]))) for (const step of Fingers.plan(Cube.parse(alg), size)) for (const hand of ['L', 'R']) {
   if (step.wrist === hand) continue;

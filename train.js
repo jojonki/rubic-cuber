@@ -19,6 +19,7 @@
   const STEPS = [
     { n: 0, name: 'はじめに' }, { n: 1, name: '完全1面' }, { n: 2, name: '上の面' }, { n: 3, name: '側面' },
   ];
+  const turn = m => ({ label: '上の段', m });
   const swap = [...times(sexy, 3), vari, ...times(sexy, 3)]; // これで「ななめに2つ」の形になる
   const half = [...times(vari, 3), { m: "U'" }]; // 後半と、最後の位置合わせ
   // after = その手順のあとに残る手順（図の始まりの状態を逆算するため）
@@ -34,28 +35,29 @@
     { id: 't1-up-top', step: 1, group: '右上にあるとき', name: '白が上を向く', count: 'セクシー ×3', hold: '入れたいパーツは右上。白が上を向いている', chunks: times(sexy, 3) },
     { id: 't1-up-front', step: 1, group: '右上にあるとき', name: '白が手前を向く', count: 'セクシー ×5', hold: '入れたいパーツは右上。白が手前を向いている', chunks: times(sexy, 5) },
 
-    { id: 't2-one', step: 2, name: '黒が1つ（左向き）', count: '変形セクシー ×2', hold: '黒を右手前に。左手前の角は、黒が左を向く', chunks: times(vari, 2) },
-    { id: 't2-one-4', step: 2, name: '黒が1つ（手前向き）', count: '変形セクシー ×4', hold: '黒を右手前に。左手前の角は、黒が手前を向く', chunks: times(vari, 4) },
-    { id: 't2-side', step: 2, name: '黒がとなり（左向き）', count: '変形セクシー ×1', hold: '黒2つを右に。左手前の角は、黒が左を向く', chunks: times(vari, 1) },
-    { id: 't2-side-2', step: 2, name: '黒がとなり（手前向き）', count: '変形セクシー ×2 → ななめへ', hold: '黒2つを右に。左手前の角は、黒が手前を向く',
-      chunks: [...times(vari, 2), { m: 'U2' }], after: times(vari, 3),
-      tip: '2回まわすと「ななめに2つ」になる。U2 は、次の形に向きを合わせる動き。', next: ['#/2x2/play/t2-cross', '「黒がななめ」へ'] },
-    { id: 't2-cross', step: 2, name: '黒がななめ', count: '変形セクシー ×3', hold: '左手前の角の黒が、手前を向くように持つ', chunks: times(vari, 3),
-      tip: '途中で形が変わっても、気にせず3回続ける。' },
-    { id: 't2-none', step: 2, name: '黒が1つもない', count: '変形セクシー ×1〜2 → 見直す', hold: '向きはどこでもOK。これは1回で「1つ」になる例',
-      chunks: [vari, { m: 'U2' }], after: times(vari, 2),
-      tip: '1〜2回で、ほかの形のどれかになる。形を見て、持つ向きを合わせて続ける。', next: ['#/2x2/play/t2-one', '「黒が1つ」へ'] },
+    // key = 黒（踏切）の向き。左手前・右手前・右奥・左奥の順に、0=上 x=左右 z=手前か奥
+    { id: 't2-one', step: 2, key: 'x0xz', name: '黒が1つ・Aの形', count: '変形 ×2', hold: '黒を右手前に。左手前の角は、黒が左を向く', chunks: times(vari, 2) },
+    { id: 't2-one-4', step: 2, key: 'zx0x', name: '黒が1つ・Bの形', count: '変形 → U2 → 変形', hold: '黒を右奥に。左手前の角は、黒が手前を向く', chunks: [vari, turn('U2'), vari] },
+    { id: 't2-side', step: 2, key: 'x00x', name: '黒がとなり・同じ側', count: '変形 ×1', hold: '黒2つを右に。残りの黒は、2つとも左を向く', chunks: [vari] },
+    { id: 't2-side-2', step: 2, key: 'xx00', name: '黒がとなり・反対側', count: '変形 → U → 変形 ×3', hold: '黒2つを奥に。残りの黒は、左と右を向く', chunks: [vari, turn('U'), ...times(vari, 3)] },
+    { id: 't2-cross', step: 2, key: 'z0x0', name: '黒がななめ', count: '変形 ×3', hold: '左手前の角の黒が、手前を向くように持つ', chunks: times(vari, 3) },
+    { id: 't2-none', step: 2, key: 'xzzx', name: '黒がない・1面だけ2枚', count: '変形 → U → 変形', hold: '黒が2枚並んだ面を左に', chunks: [vari, turn('U'), vari] },
+    { id: 't2-none-h', step: 2, key: 'zzzz', name: '黒がない・2面に2枚', count: '変形 → U → 変形 → U → 変形', hold: '黒が2枚並んだ面を、手前と奥に', chunks: [vari, turn('U'), vari, turn('U'), vari] },
 
-    { id: 't3-all', step: 3, part: true, name: '側面の前半を通しで見る', hold: '上は全部黒、踏切の絵はバラバラ', tip: '黄が2枚並んだ面から始める例。ほかの色でもやり方は同じ。', chunks: [
+    { id: 't3-base', step: 3, page: 'base', part: true, name: '下の段を直す（前半）', hold: '下の段の横の色が合っていない', tip: 'ひっくり返したあと、2枚そろった面が左に来るように持つ。', chunks: [
+      { label: 'ひっくり返す', m: 'z2' }, ...swap], after: [...times(vari, 3), { m: 'z2' }, { m: 'U2' }, { m: 'y' }, ...swap, ...half], next: ['#/2x2/play/t3-base-2', '後半へ'] },
+    { id: 't3-base-2', step: 3, page: 'base', part: true, name: '下の段を直す（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [
+      ...times(vari, 3), { label: 'もどす', m: 'z2' }], after: [{ m: 'U2' }, { m: 'y' }, ...swap, ...half], next: ['#/2x2/step/3', 'STEP 3 の見分けへ'] },
+    { id: 't3-all', step: 3, page: 'pair', part: true, name: '側面の前半を通しで見る', hold: '上は全部黒、踏切の絵はバラバラ', tip: '黄が2枚並んだ面から始める例。ほかの色でもやり方は同じ。', chunks: [
       { label: '色を合わせる', m: 'U2' }, { label: '持ちかえ', m: 'y' }, ...swap], after: half, next: ['#/2x2/play/t3-left-2', '後半へ'] },
-    { id: 't3-left', step: 3, name: '3面目がそろう', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: 'そろった面を左にする（図では黄）', chunks: swap, after: half,
+    { id: 't3-left', step: 3, page: 'pair', name: '上の段に、2枚並んだ面がある', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: 'そろった面を左にする（図では黄）', chunks: swap, after: half,
       tip: '終わると「ななめに2つ」の形になる。そのまま後半へ。', next: ['#/2x2/play/t3-left-2', '後半へ'] },
-    { id: 't3-left-2', step: 3, part: true, name: '3面目がそろう（後半）', hold: '前半が終わったまま、持ちかえない', chunks: half,
+    { id: 't3-left-2', step: 3, page: 'pair', part: true, name: '2枚並んだ面がある（後半）', hold: '前半が終わったまま、持ちかえない', chunks: half,
       tip: '3回続けると側面もそろう。最後に上の段の向きを合わせて完成。', next: ['#/2x2/done', '完成！'] },
-    { id: 't3-none', step: 3, name: '3面目がそろわない', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: '向きはどこでもOK', chunks: swap, after: [...times(vari, 3), { m: 'U' }, ...swap, ...half],
-      tip: '手順は「3面目がそろう」ときと同じ。終わったら、そのまま後半へ。', next: ['#/2x2/play/t3-none-2', '後半へ'] },
-    { id: 't3-none-2', step: 3, part: true, name: '3面目がそろわない（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [...times(vari, 3), { m: 'U' }], after: [...swap, ...half],
-      tip: '上の段を回すと、3つ目の面がそろう。それを左にして、もう1周。', next: ['#/2x2/play/t3-left', '「3面目がそろう」へ'] },
+    { id: 't3-none', step: 3, page: 'none', name: '上の段に、2枚並んだ面がない', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: '向きはどこでもOK', chunks: swap, after: [...times(vari, 3), { m: 'U' }, ...swap, ...half],
+      tip: '手順は「2枚並んだ面がある」ときと同じ。終わったら、そのまま後半へ。', next: ['#/2x2/play/t3-none-2', '後半へ'] },
+    { id: 't3-none-2', step: 3, page: 'none', part: true, name: '2枚並んだ面がない（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [...times(vari, 3), { m: 'U' }], after: [...swap, ...half],
+      tip: '上の段を回すと、3つ目の面がそろう。それを左にして、もう1周。', next: ['#/2x2/play/t3-left', '「2枚並んだ面がある」へ'] },
   ];
   // STEP 1 の説明の絵。t1-all の流れを、n手目まで進めた所で切り出す
   //   lit = 色をつける白のパーツ（何個目か）, mark = 囲む場所（[位置, 面] なら1面だけ）, move = 次に回す矢印を出す, view = 見る向き（下・裏・左）
@@ -79,7 +81,7 @@
   // STEP 3 の説明の絵。t3-all と、そのあとの後半の流れ
   const BL = [-1, 1, -1], FL = [-1, 1, 1], BK = [0, 0, -1], FT = [0, 0, 1], LT = [-1, 0, 0];
   const GUIDE3 = [
-    { title: '同じ色が2枚並んだ面を探す', text: '上の段の横を、ぐるっと1周見る。', small: 'どの面も2枚そろわないときは、向きを気にせず2と3をやる。終わったあと上の段を回すと1面そろうので、1からもう一度。', panels: [
+    { title: '同じ色が2枚並んだ面を探す', text: '上の段の横を、ぐるっと1周見る。', panels: [
       { n: 0, cap: '上は全部黒<br>絵はバラバラ' }, { n: 0, view: 'back', mark: [[BL, BK], [UBR, BK]], cap: '裏から見た図<br>黄が2枚並んでいる' },
       { n: 0, move: true, cap: '下が黄の面まで<br>上の段を回す' }, { n: 1, mark: [[FL, FT], [UFR, FT]], ok: true, cap: '黄の面が<br>丸ごとそろった' },
       { n: 1, move: true, cap: 'キューブごと回して<br>黄を左へ' }, { n: 2, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: '黄が左<br>この向きで始める' }] },
@@ -88,7 +90,49 @@
     { title: '後半', text: '同じ向きのまま、変形セクシームーブを3回。', panels: [
       { n: 40, cap: '変形セクシームーブ<br>1回目' }, { n: 47, cap: '2回目' }, { n: 54, move: true, cap: '3回目で絵がそろう<br>上の段を回して合わせる' }, { n: 55, ok: true, cap: '完成' }] },
   ];
-  const GUIDES = { 1: { id: 't1-all', list: GUIDE }, 3: { id: 't3-all', list: GUIDE3 } };
+  const GUIDE_NONE = [
+    { title: '前半と後半をやる', text: '持つ向きはどこでもいい。「2枚並んだ面がある」ときと同じ手順。', panels: [
+      { n: 0, mark: [[FL, FT], [UFR, FT]], cap: 'どの面も<br>2枚の色がちがう' }, { n: 31, cap: '前半<br>セクシー3回・変形1回・セクシー3回' }, { n: 52, cap: '後半<br>変形セクシームーブ3回' }] },
+    { title: '2枚並んだ面ができる', text: 'まだ完成ではない。今度は「2枚並んだ面がある」の手順をもう1周すると完成。', panels: [
+      { n: 52, move: true, cap: '下の色と合うまで<br>上の段を回す' }, { n: 53, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: 'そろった面を左にして<br>もう1周' }] },
+  ];
+  const GUIDE_BASE = [
+    { title: '白を上にする', text: '白い面はそろっていても、パーツの場所が入れかわっている。STEP 1 からやり直さなくていい。', small: '2枚そろった面がなければ、向きはどこでもいい。1周したあと、もう一度この手順をやる。', panels: [
+      { n: 0, mark: [[DFL, FT], [DFR, FT]], cap: '下の段の横が<br>ちがう色' }, { n: 0, move: true, cap: '手前の面はそのまま<br>上下をひっくり返す' },
+      { n: 1, cap: '白が上になる' }, { n: 1, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: '上の段で2枚そろった面を<br>左にして持つ' }] },
+    { title: '前半と後半をやる', text: 'セクシー3回・変形1回・セクシー3回、続けて変形3回。途中で崩れて見えても、黒の面は元に戻る。', panels: [
+      { n: 32, cap: '前半が終わった' }, { n: 53, mark: [[FL, FT], [UFR, FT]], ok: true, cap: '後半が終わった<br>白の段の横がそろう' },
+      { n: 53, move: true, cap: '上下を元にもどす' }, { n: 54, mark: [[DFL, FT], [DFR, FT]], ok: true, cap: '下の段が直った' }] },
+  ];
+  const GUIDES = { 1: { id: 't1-all', list: GUIDE }, pair: { id: 't3-all', list: GUIDE3 }, none: { id: 't3-none', list: GUIDE_NONE }, base: { id: 't3-base', list: GUIDE_BASE } };
+  // STEP 3 の見分けの絵
+  const CHOICE = { base: { n: 0, mark: [[DFL, FT], [DFR, FT]] }, pair: { n: 1, mark: [[FL, FT], [UFR, FT]], ok: true }, none: { n: 0, mark: [[FL, FT], [UFR, FT]] } };
+
+  // STEP 2 の形しらべ: 黒の向き（key）から、いちばん短い手順を引く。完成形から逆にたどって、27通り全部を作っておく
+  const CORNERS = [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]];
+  const keyOf = s => CORNERS.map(p => { const n = s.find(k => String(k.pos) === String(p) && k.color === 'yellow')?.n; return !n ? '?' : n[1] ? '0' : n[0] ? 'x' : 'z'; }).join('');
+  let paths = null;
+  function pathOf(key) {
+    if (!paths) {
+      paths = new Map(); const queue = [[solved(), [], 0]];
+      while (queue.length) {
+        queue.sort((a, b) => a[2] - b[2]);
+        const [s, p, cost] = queue.shift(), k = keyOf(s);
+        if (paths.has(k)) continue;
+        paths.set(k, p);
+        const back = (m, c) => queue.push([Cube.apply(s, Cube.invert(Cube.parse(m))), [m, ...p], cost + c]);
+        back(VAR, 100); if (p[0] === VAR) for (const u of ['U', "U'", 'U2']) back(u, 1);
+      }
+    }
+    return paths.get(key);
+  }
+  // 上の段を U で回したときの key。どの形の向き違いかを探すのに使う
+  const spinKey = k => [k[1], k[2], k[3], k[0]].map(c => ({ x: 'z', z: 'x' })[c] || c).join('');
+  function shapeOf(key) { for (let i = 0, k = key; i < 4; i++, k = spinKey(k)) { const it = ITEMS.find(p => p.key === k); if (it) return it; } return null; }
+  function turnItem(key) {
+    const path = pathOf(key), shape = path && shapeOf(key);
+    return shape && { id: 'o-' + key, step: 2, name: shape.name, hold: '形しらべで選んだ向きのまま', chunks: path.map((m, i) => m === VAR ? vari : i ? turn(m) : { label: '向きを合わせる', m }) };
+  }
   function panelView(p, step = 1) {
     const it = ITEMS.find(x => x.id === GUIDES[step].id), moves = Cube.parse([it, { chunks: it.after || [] }].map(algOf).join(' ').trim()), state = Cube.apply(startOf(it), moves.slice(0, p.n));
     const lit = HOMES.slice(0, p.lit).map(String);
@@ -167,5 +211,5 @@
   const sheet = color => sheets[color] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = SIZE; paint(color, c.getContext('2d')); return c; })();
   const url = color => (sheet(color).url ||= sheet(color).toDataURL());
 
-  root.Train = { SEXY, VAR, GUIDES, HOMES, panelView, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, crop, sheet, url, SIZE };
+  root.Train = { SEXY, VAR, GUIDES, CHOICE, HOMES, panelView, keyOf, pathOf, spinKey, shapeOf, turnItem, FACES, STEPS, ITEMS, algOf, solved, startOf, dim, art, crop, sheet, url, SIZE };
 })(typeof window === 'undefined' ? globalThis : window);

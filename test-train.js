@@ -12,9 +12,9 @@ const run = (s, alg) => apply(s, parse(alg)), done = key(Train.solved()), item =
 for (const p of Train.ITEMS) {
   const s = Train.startOf(p), rest = (p.after || []).map(c => c.m).join(' ');
   assert.equal(key(run(s, [Train.algOf(p), rest].join(' ').trim())), done, p.id);
-  if (p.step >= 2) for (const k of p.id === 't3-all' ? run(s, 'y') : s) if (k.home[1] < 0) assert.deepEqual([k.pos, k.n], [k.home, k.homeN], p.id + ': 完全1面が崩れている');
+  if (p.step >= 2 && p.page !== 'base') for (const k of p.id === 't3-all' ? run(s, 'y') : s) if (k.home[1] < 0) assert.deepEqual([k.pos, k.n], [k.home, k.homeN], p.id + ': 完全1面が崩れている');
   const plan = Fingers.plan(parse(Train.algOf(p)), 2);
-  assert(plan || ['t1-all', 't3-all'].includes(p.id), p.id + ': 指使いがない'); // 持ちかえ（y）を含む通しは、キューブだけで見せる
+  assert(plan || ['t1-all', 't3-all', 't3-base', 't3-base-2'].includes(p.id), p.id + ': 指使いがない'); // 持ちかえ（y）を含む通しは、キューブだけで見せる
   for (const st of plan || []) for (const e of [0, .3, .7, 1])
     assert(Object.values(Fingers.hands(st, e)).every(h => h.pose && h.pose.every(Number.isFinite)), p.id + ': 手の姿勢がない');
   const go = p.next && p.next[0].startsWith('#/2x2/play/') && item(p.next[0].slice(11));
@@ -41,7 +41,7 @@ for (const g of Train.GUIDES[1].list) for (const p of g.panels) {
 
 // STEP 3 の絵: 囲んだ2枚が同じ色で、説明どおりにそろっていくこと
 {
-  const [find, first, last] = Train.GUIDES[3].list.map(g => g.panels.map(p => ({ ...Train.panelView(p, 3), cap: p.cap })));
+  const [find, first, last] = Train.GUIDES.pair.list.map(g => g.panels.map(p => ({ ...Train.panelView(p, 'pair'), cap: p.cap })));
   for (const v of [...find, ...first, ...last]) if (v.marks.length) for (const m of v.marks) assert.equal(at(v.state, m.pos, m.n), 'red', v.cap); // 3×3 の red = 黄
   for (const v of find) assert(v.state.every(k => k.pos[1] < 0 || k.n[1] !== 1 || k.color === BLACK), v.cap);
   for (const x of [-1, 1]) for (const y of [-1, 1]) { assert.equal(at(find[3].state, [x, y, 1], F), 'red'); assert.equal(at(find[5].state, [-1, y, x], L), 'red'); }
@@ -51,9 +51,11 @@ for (const g of Train.GUIDES[1].list) for (const p of g.panels) {
 }
 
 // 説明どおりの向きから始まること
-for (const [id, ...list] of [['t2-one', [FR, U], [FL, L]], ['t2-one-4', [FR, U], [FL, F]], ['t2-side', [FR, U], [BR, U], [FL, L]], ['t2-side-2', [FR, U], [BR, U], [FL, F]],
-  ['t2-cross', [BL, U], [FR, U], [FL, F]], ['t3-left-2', [BL, U], [FR, U], [FL, F]], ['t3-none-2', [BL, U], [FR, U], [FL, F]]])
-  for (const [pos, n] of list) assert.equal(at(Train.startOf(item(id)), pos, n), BLACK, id);
+for (const p of Train.ITEMS.filter(p => p.key)) { assert.equal(Train.keyOf(Train.startOf(p)), p.key, p.id); assert.deepEqual(p.chunks.map(c => c.m), Train.pathOf(p.key), p.id); }
+for (const id of ['t3-left-2', 't3-none-2']) for (const [pos, n] of [[BL, U], [FR, U], [FL, F]]) assert.equal(at(Train.startOf(item(id)), pos, n), BLACK, id);
+// STEP 3 の見分けと「2枚並んだ面がない」「下の段を直す」の絵: 緑の枠は同じ色、ピンクの枠はちがう色
+for (const [step, panels] of [...['none', 'base'].map(k => [k, Train.GUIDES[k].list.flatMap(g => g.panels)]), ...Object.entries(Train.CHOICE).map(([k, p]) => [k, [p]])])
+  for (const p of panels) { const v = Train.panelView(p, step); if (v.marks.length) assert.equal(at(v.state, v.marks[0].pos, v.marks[0].n) === at(v.state, v.marks[1].pos, v.marks[1].n), v.ok, step + p.n); }
 const DFR = [1, -1, 1];
 for (const [id, pos, n] of [['t1-down-right', DFR, R], ['t1-down-front', DFR, F], ['t1-up-right', FR, R], ['t1-up-top', FR, U], ['t1-up-front', FR, F]]) assert.equal(at(Train.startOf(item(id)), pos, n), 'white', id);
 const pair = (s, n, a, b) => at(s, a, n) === at(s, b, n) && at(s, a, n) === at(s, [a[0], -1, a[2]], n);
@@ -72,10 +74,10 @@ assert.equal(all.size, 648);
 const isDone = s => ['', 'U', 'U2', "U'"].some(u => key(run2(s, u)) === done);
 for (const s of all.values()) {
   const b = up(s), n = b.filter(Boolean).length, front = at(s, FL, F) === BLACK;
-  if (n === 0) assert([1, 2].some(i => up(reps(s, i)).some(Boolean)));
-  if (n === 1 && b[3]) assert(full(reps(s, front ? 4 : 2)));
-  if (n === 2 && b[1] && b[3]) front ? assert.deepEqual(up(reps(s, 2)), cross) : assert(full(reps(s, 1)));
-  if (n === 2 && b[0] && b[3] && front) assert(full(reps(s, 3)));
+  const k = Train.keyOf(s), path = Train.pathOf(k);
+  assert(path && full(run2(s, path.join(' '))), k); assert.equal(Train.keyOf(run(s, 'U')), Train.spinKey(k));
+  if (n < 4) { const t = Train.turnItem(k); assert(Train.shapeOf(k)); assert.equal(Train.keyOf(Train.startOf(t)), k); // 形しらべの答え
+    for (const st of Fingers.plan(parse(Train.algOf(t)), 2)) for (const e of [0, .5, 1]) assert(Object.values(Fingers.hands(st, e)).every(h => h.pose && h.pose.every(Number.isFinite)), k + ': 手の姿勢がない'); }
   if (n === 4) {
     const half = run(s, T), end = reps(half, 3), can = ['', 'U', 'U2', "U'"].some(u => anySide(run2(s, u)));
     assert.deepEqual(up(half), cross); assert(full(end));
@@ -83,3 +85,26 @@ for (const s of all.values()) {
     if (!can) assert(['', 'U', 'U2', "U'"].some(u => anySide(run2(end, u)))); // 「そろわない」の次は必ず「そろう」になる
   }
 }
+
+// 白い面だけそろって場所がバラバラでも、STEP 3 の見分けどおりに進めば必ず解けること
+{
+  const SIDES = [[L, BL, FL], [F, FL, FR], [R, FR, BR], [B, BR, BL]], low = p => [p[0], -1, p[2]], HALF = `${T} ${V} ${V} ${V}`;
+  const pairs = (s, f = p => p) => SIDES.map(([n, a, b]) => at(s, f(a), n) === at(s, f(b), n));
+  const toLeft = s => run2(s, ['', 'y', 'y y', "y'"][Math.max(0, pairs(s).indexOf(true))]); // 2枚並んだ面を左へ。なければそのまま
+  const once = s => run(toLeft(s), HALF);
+  const states = new Map([[done, Train.solved()]]);
+  for (const s of states.values()) for (const m of ['U', HALF, `z2 ${HALF} z2`, 'y']) { const t = run(s, m), k = key(t); if (states.size < 6000 && !states.has(k)) states.set(k, t); }
+  let most = 0;
+  for (let s of states.values()) {
+    let i = 0;
+    for (; !pairs(s, low).every(Boolean); i++) { assert(i < 2, '下の段が直らない'); s = run(once(run(s, 'z2')), 'z2'); assert.equal(Train.keyOf(s), '0000'); }
+    for (; !pairs(s).every(Boolean); i++) { s = once(s); assert(pairs(s, low).every(Boolean)); assert(i < 4, '上の段が直らない'); }
+    assert(['', 'U', 'U2', "U'"].some(u => { const t = run2(s, u); return pairs(t).every(Boolean) && SIDES.every(([n, a]) => at(t, a, n) === at(t, low(a), n)); }));
+    most = Math.max(most, i);
+  }
+  assert(most >= 3 && states.size > 500, `確かめた数 ${states.size}`);
+}
+
+// 記号ページの1手ずつの動きにも、手の姿勢がある
+for (const m of ['R', "R'", 'U', "U'", 'U2', 'F', "F'"]) for (const st of Fingers.plan(parse(m), 2)) for (const e of [0, .3, .7, 1])
+  assert(Object.values(Fingers.hands(st, e)).every(h => h.pose && h.pose.every(Number.isFinite)), m + ': 手の姿勢がない');

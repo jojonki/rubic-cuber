@@ -101,6 +101,7 @@
   };
   function describe(name) {
     if (name === 'y') return { what: 'キューブごと、右の面を手前に' };
+    if (name === 'z2') return { what: '手前の面はそのまま、上下をひっくり返す' };
     const [layer, cw, ccw] = MOVE_TEXT[name[0]];
     return { what: `${layer}を${name.includes('2') ? '半回転' : name.includes("'") ? ccw : cw}` };
   }

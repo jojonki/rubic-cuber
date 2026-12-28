@@ -259,6 +259,24 @@ main > h2 { margin: 20px 0 8px; }
   .panels.many figure:nth-child(3n+1)::before { display: none; }
 }
 
+/* 形しらべ: 真上から見たキューブの、黒の場所を押す */
+.finder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px; align-items: center; max-width: 760px; padding: 18px; background: var(--card); border-radius: 18px; }
+.pad { display: grid; grid-template-columns: 44px repeat(2, minmax(0, 92px)) 44px; grid-template-rows: 44px 92px 92px 44px auto; gap: 5px; justify-content: center; }
+.pad button { position: relative; padding: 0; border: 2px solid transparent; border-radius: 10px; background: #757c84; }
+.pad .side { opacity: .55; } .pad .side.open { opacity: .8; }
+.pad button[aria-pressed=true] { background: #17181c; border-color: var(--yellow); opacity: 1; }
+.pad button[aria-pressed=true]::after { content: "黒"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
+.near { grid-area: 5 / 1 / 6 / 5; text-align: center; font-size: 12px; color: var(--sub); }
+.answer { min-height: 170px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; }
+.answer small { font-size: 14px; } .answer .wait { color: var(--sub); }
+.answer ol { padding-left: 1.4em; font-size: 18px; font-weight: 600; line-height: 1.7; }
+.clear { padding: 8px 0; border: 0; background: none; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.choices { display: grid; gap: 12px; max-width: 760px; }
+.choice { display: flex; align-items: center; gap: 16px; padding: 14px 16px; background: var(--card); border-radius: 16px; }
+.choice .mini { width: 118px; flex: none; }
+.choice small, .choice strong, .choice span span { display: block; }
+.choice strong { font-size: 18px; line-height: 1.4; } .choice span span { margin-top: 3px; font-size: 14px; }
+
 /* 長い手順は、くり返しの区切りが見えるように詰めて並べる */
 .seq.long button { min-width: 26px; height: 34px; padding: 0 2px; font-size: 17px; }
 .seq.long .chunk small { font-size: 11px; }
