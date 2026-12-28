@@ -128,10 +128,12 @@
   }
   // 上の段を U で回したときの key。どの形の向き違いかを探すのに使う
   const spinKey = k => [k[1], k[2], k[3], k[0]].map(c => ({ x: 'z', z: 'x' })[c] || c).join('');
-  function shapeOf(key) { for (let i = 0, k = key; i < 4; i++, k = spinKey(k)) { const it = ITEMS.find(p => p.key === k); if (it) return it; } return null; }
+  // どの形を、上の段を何で回せば一覧の図と同じ向きになるか
+  function matchOf(key) { for (let i = 0, k = key; i < 4; i++, k = spinKey(k)) { const shape = ITEMS.find(p => p.key === k); if (shape) return { shape, first: ['', 'U', 'U2', "U'"][i] }; } return null; }
+  const shapeOf = key => matchOf(key)?.shape;
   function turnItem(key) {
-    const path = pathOf(key), shape = path && shapeOf(key);
-    return shape && { id: 'o-' + key, step: 2, name: shape.name, hold: '形しらべで選んだ向きのまま', chunks: path.map((m, i) => m === VAR ? vari : i ? turn(m) : { label: '向きを合わせる', m }) };
+    const hit = pathOf(key) && matchOf(key);
+    return hit && { id: 'o-' + key, step: 2, name: hit.shape.name, hold: '図と同じ向きのまま', chunks: [...(hit.first ? [{ label: '向きを合わせる', m: hit.first }] : []), ...hit.shape.chunks] };
   }
   function panelView(p, step = 1) {
     const it = ITEMS.find(x => x.id === GUIDES[step].id), moves = Cube.parse([it, { chunks: it.after || [] }].map(algOf).join(' ').trim()), state = Cube.apply(startOf(it), moves.slice(0, p.n));

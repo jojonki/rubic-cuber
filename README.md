@@ -19,6 +19,7 @@ https://jojonki.github.io/rubic-cuber/
 - `hand-rig.js` 手の骨格と可動域 / `view3d.js` 手とキューブの3D描画
 - `hand-poses.js` 手の姿勢（自動生成）。手順や指使いを変えたら `npm run hands` で作り直す（`npm run hands -- 2` なら2×2の分だけ）
 - `vendor/` three.js（`npm install && npm run build` で再生成）と手の3Dモデル（WebXR generic-hand, MIT）
-- `node test.js` 全手順が正しく解けるか、説明の向きが図と合っているかを検証
+- `npm run stamp` 公開前に実行。古いファイルがブラウザに残らないよう、`index.html` の読み込みに印を付ける
+- `npm test` 全手順が正しく解けるか、説明の向きが図と合っているかを検証
 
 Created in [T3 Code](https://t3.codes).

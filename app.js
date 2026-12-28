@@ -124,23 +124,31 @@
       <p class="note">途中でほかのパーツが動いて見えても、そのまま続ければ元に戻る。灰色は気にしなくていい場所。</p>`,
     () => `<header class="ask"><p>STEP 2・上の面を黒（踏切）にする</p><h1>形しらべ</h1><p class="look">白の面を下にして、キューブを真上から見る。<b>黒がどこにあるか</b>を、角ごとに1つずつ、3か所押す（残り1つは自動で決まる）。</p></header>
       <section class="finder"><div class="pad"></div><div class="answer" aria-live="polite"></div></section>
-      <h2 class="lead">形の一覧（全部で7つ）</h2><p class="look">上が全部黒でないときは、必ずこのどれか。図と同じ向きになるまで、上の段を回してから始める。まわりの黒い帯は、横を向いている黒。</p>
-      ${trainTiles(2)}
+      <p class="note"><b>黒が見当たらない角があるとき</b>は、黒が下の段に混じっている。白い面がまだそろっていないので、<a class="link" href="#/2x2/step/1">STEP 1</a> にもどる。</p>
+      <h2 class="lead">全部の形（7種類・26通り）</h2><p class="look"><b>黒の場所だけ</b>を見て、手元と同じ図を探して押す。踏切の絵が違っていてもいい。まわりの黒い帯は、横を向いている黒。「先に U」は、上の段を左へ1回まわしてから始めるという意味。</p>
+      ${shapeCards()}
       <a class="skip" href="#/2x2/step/3"><span>上が全部黒になった（絵はバラバラでOK）</span><b>STEP 3 へ</b></a>
-      <p class="note">「変形」は変形セクシームーブ。U は上の段を左へ1回、U2 は半回転。途中で白い面が崩れて見えても、最後まで回せば戻る。</p>`,
+      <p class="note">「変形」は変形セクシームーブ。U は上の段を左へ1回、U' は右へ1回、U2 は半回転。途中で白い面が崩れて見えても、最後まで回せば戻る。</p>`,
     sub => (STEP3[sub] || STEP3.choose)(),
   ];
+  // 7つの形を、向き違いも全部（26通り）図にして並べる
+  const shapeCards = () => `<div class="shapes">${Train.ITEMS.filter(p => p.key).map(p => {
+    const keys = [p.key]; for (let k = Train.spinKey(p.key); !keys.includes(k); k = Train.spinKey(k)) keys.push(k);
+    return `<section class="shape"><h3>${p.name}</h3><p class="recipe"><span class="named">${p.count}</span></p><div>${keys.map((k, i) =>
+      `<a href="#/2x2/play/${i ? 'o-' + k : p.id}" aria-label="${p.name}・向き${i + 1}">${trainTop(Train.startOf(i ? Train.turnItem(k) : p), 2)}<small>${i ? `先に ${Train.turnItem(k).chunks[0].m}` : 'そのまま'}</small></a>`).join('')}</div></section>`;
+  }).join('')}</div>`;
   const choice = (page, q, title, text) => `<a class="choice" href="#/2x2/step/3/${page}">${panelFigure('choice', 0, page)}<span><small>${q}</small><strong>${title}</strong><span>${text}</span></span></a>`;
   const step3Head = (title, text) => `<header class="ask"><p>STEP 3・残りの側面をそろえる<a class="help" href="#/2x2/step/3">見分けにもどる</a></p><h1>${title}</h1><p class="look">${text}</p></header>`;
   const STEP3 = {
-    choose: () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>横の色を見る</h1><p class="look">上は全部黒になったあと。上から順に見て、当てはまったものへ進む。</p></header>
+    choose: () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>側面しらべ</h1><p class="look">黒を上にして、横の4面をぐるっと1周見る。段ごとに、<b>横の2枚が同じ色の面</b>がいくつあるか数えて押す。上の段と下の段の色が合っていなくてもいい。</p></header>
+      <section class="sides"></section>
+      <p class="note"><b>上が全部黒でない、または下が全部白でないとき</b>は、まだここではない。白がそろっていなければ <a class="link" href="#/2x2/step/1">STEP 1</a>、白はそろっていて黒がまだなら <a class="link" href="#/2x2/step/2">STEP 2</a> へ。</p>
+      <h2 class="lead">絵で見る</h2>
       <div class="choices">
-        ${choice('base', '① まず下の段', '横の2枚が、ちがう色の面がある', '白はそろっていても、下の段の場所がちがう。先に下を直す。')}
-        ${choice('pair', '② 下はそろっている。上の段は？', '2枚が同じ色の面が、1つある', 'その面を左にして、1周で完成。')}
-        ${choice('none', '③ 下はそろっている。上の段は？', 'どの面も、2枚の色がちがう', 'どの向きでもいいので1周。そのあと②をやると完成。')}
-      </div>
-      <a class="skip" href="#/2x2/done"><span>上の段も4面とも2枚が同じ色。上の段を回して合わせるだけ</span><b>完成！</b></a>
-      <p class="note">4つの面を、ぐるっと1周見てから決める。上の段と下の段の色が合っていなくても、段ごとに2枚が同じ色ならそろっている。</p>`,
+        ${choice('base', '下の段が 1面だけ・0面', '下の段を直す', '白と黒を逆にして、いつもの手順。')}
+        ${choice('pair', '上の段が 1面だけ', '2枚が同じ色の面を左にする', '1周で完成。')}
+        ${choice('none', '上の段が 0面', '向きはどこでもいい', '1周すると「1面だけ」になる。もう1周で完成。')}
+      </div>`,
     pair: () => `${step3Head('上の段に、2枚並んだ面がある', '並んだ面を左にして、前半と後半。踏切の絵も最後にそろう。')}
       ${comic('pair')}
       <a class="open whole" href="#/2x2/play/t3-all">1〜2を通しで動かして見る</a>
@@ -204,13 +212,13 @@
       picked[open[0]] = fit; auto = open[0];
     };
     const draw = () => {
-      pad.innerHTML = CELLS.map(([c, v, r, k, w]) => `<button class="${v === '0' ? 'top' : 'side'}${picked[c] ? '' : ' open'}" style="grid-area:${r}/${k}" data-c="${c}" data-v="${v}" aria-pressed="${picked[c] === v}" aria-label="${NAMES[c]}の角、黒が${w}向き"></button>`).join('') + '<span class="near">手前（自分側）</span>';
+      pad.innerHTML = CELLS.map(([c, v, r, k, w]) => `<button class="${v === '0' ? 'top' : 'side'}${picked[c] ? '' : ' unset'}" style="grid-area:${r}/${k}" data-c="${c}" data-v="${v}" aria-pressed="${picked[c] === v}" aria-label="${NAMES[c]}の角、黒が${w}向き"></button>`).join('') + '<span class="near">手前（自分側）</span>';
       const left = picked.filter(v => !v).length, key = picked.join(''), path = !left && Train.pathOf(key);
       answer.innerHTML = left === 4 ? '<p class="wait">黒いマスを押すと、ここに手順が出る。</p>'
         : left ? `<p class="wait">あと${left - 1}か所。</p><button class="clear">最初から</button>`
         : !path ? '<p><b>この組み合わせは起こらない。</b>もう一度、黒の場所を見直す。何度見ても同じなら、角のパーツが1つ、その場でねじれているかもしれない。</p><button class="clear">最初から</button>'
         : !path.length ? '<p><b>上は全部黒。</b>STEP 2 は終わり。</p><a class="primary" href="#/2x2/step/3">STEP 3 へ</a><button class="clear">最初から</button>'
-        : `<p><small>${Train.shapeOf(key).name}</small></p><ol>${spell(path).map(({ k, n }) => `<li>${k}${n > 1 ? ` <b>×${n}</b>` : k === '変形セクシー' ? ' <b>×1</b>' : ''}</li>`).join('')}</ol>
+        : `<p><small>${Train.shapeOf(key).name}</small></p><ol>${spell(Train.turnItem(key).chunks.map(c => c.m)).map(({ k, n }) => `<li>${k}${n > 1 ? ` <b>×${n}</b>` : k === '変形セクシー' ? ' <b>×1</b>' : ''}</li>`).join('')}</ol>
           <a class="primary" href="#/2x2/play/o-${key}">この形から動かして見る</a><button class="clear">最初から</button>`;
     };
     el.onclick = e => {
@@ -219,6 +227,31 @@
       else { const c = +b.dataset.c; if (auto >= 0 && c !== auto) picked[auto] = ''; auto = -1; picked[c] = b.dataset.v; fill(); }
       draw();
       if (b.dataset.c) pad.querySelector(`[data-c="${b.dataset.c}"][data-v="${b.dataset.v}"]`).focus({ preventScroll: true });
+    };
+    draw();
+  }
+
+  // 側面しらべ: 段ごとに「横の2枚が同じ色の面」の数を選ぶと、完成までにやることが順に出る
+  const count = { low: '', up: '' };
+  function mountSides(el) {
+    const NUMS = [['4', '4面'], ['1', '1面'], ['0', '0面'], ['?', '2・3面']];
+    const ask = (row, title) => `<fieldset><legend>${title}</legend><div>${NUMS.map(([v, t]) => `<button data-row="${row}" data-v="${v}" aria-pressed="${count[row] === v}">${t}</button>`).join('')}</div></fieldset>`;
+    const lap = '<b>1周</b>まわす', left = n => `2枚が同じ色の面を<b>左</b>にして、${n || ''}${lap}`, any = `向きはどこでもいいので、${lap}。すると、2枚が同じ色の面が1つできる`;
+    const link = (page, t) => ` <a class="link" href="#/2x2/step/3/${page}">${t}</a>`;
+    const plan = () => [
+      ...(count.low === '4' ? [] : ['<b>上下をひっくり返して、白を上</b>にする。ここからは白の段の横を見る', ...(count.low === '0' ? [any, left('もう')] : [left()]), `上下をもどして、<b>黒を上</b>にする。下の段はこれで完了${link('base', '絵で見る')}`]),
+      ...(count.up === '4' ? [] : count.up === '0' ? [any + link('none', '絵で見る'), left('もう') + link('pair', '絵で見る')] : [left() + link('pair', '絵で見る')]),
+      '上の段を回して、下の色に合わせる。<b>完成！</b>'];
+    const draw = () => {
+      const { low, up } = count;
+      el.innerHTML = ask('low', '下の段（白の側）') + ask('up', '上の段（黒の側）') + `<div class="answer" aria-live="polite">${!low || !up ? '<p class="wait">両方押すと、完成までの手順が出る。</p>'
+        : low === '?' || up === '?' ? '<p><b>2面や3面だけがそろうことはない。</b>1周数え直す。同じ面の右と左の2枚だけを、段ごとに見る。何度数えても同じなら、上の黒か下の白がそろっていないかもしれない。</p>'
+        : `<ol>${plan().map(t => `<li>${t}</li>`).join('')}</ol>${low === '4' && up === '4' ? '' : `<p class="lap"><b>1周とは</b>：セクシー ×3 → 変形セクシー ×1 → セクシー ×3 → 変形セクシー ×3。途中で持ちかえない。<br><a class="link" href="#/2x2/play/t3-left">指使いを見る</a></p>`}`}</div>`;
+    };
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      count[b.dataset.row] = b.dataset.v; draw();
+      el.querySelector(`[data-row="${b.dataset.row}"][data-v="${b.dataset.v}"]`).focus({ preventScroll: true });
     };
     draw();
   }
@@ -448,7 +481,8 @@
     }
     view.innerHTML = pages ? pages[page](arg, sub) + (train && page !== 'credit' ? unofficial() : '') : homePage();
     cleanup = mountMoves(view);
-    const finder = view.querySelector('.finder'); if (finder) mountFinder(finder);
+    const finder = view.querySelector('.finder'), sides = view.querySelector('.sides');
+    if (finder) mountFinder(finder); if (sides) mountSides(sides);
     if (pages && !train && page !== 'done') lastBrowse = location.hash;
   }
   window.addEventListener('hashchange', route);

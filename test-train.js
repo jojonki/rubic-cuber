@@ -94,6 +94,17 @@ for (const s of all.values()) {
   const once = s => run(toLeft(s), HALF);
   const states = new Map([[done, Train.solved()]]);
   for (const s of states.values()) for (const m of ['U', HALF, `z2 ${HALF} z2`, 'y']) { const t = run(s, m), k = key(t); if (states.size < 6000 && !states.has(k)) states.set(k, t); }
+  // 側面しらべ: 面の数は 4・1・0 しかなく、下を直しても上の数は変わらない
+  const num = (s, f) => pairs(s, f).filter(Boolean).length, seen = new Set();
+  for (const s of states.values()) {
+    const lo = num(s, low), hi = num(s); seen.add(`${lo}${hi}`); assert([0, 1, 4].includes(lo) && [0, 1, 4].includes(hi));
+    let t = s;
+    if (lo < 4) { t = run(t, 'z2'); if (!lo) { t = once(t); assert.equal(num(t), 1); } t = run(once(t), 'z2'); }
+    assert.equal(num(t, low), 4); assert.equal(num(t), hi);
+    if (hi < 4) { if (!hi) { t = once(t); assert.equal(num(t), 1); } t = once(t); }
+    assert.equal(num(t), 4); assert.equal(num(t, low), 4);
+  }
+  assert.equal(seen.size, 9);
   let most = 0;
   for (let s of states.values()) {
     let i = 0;
