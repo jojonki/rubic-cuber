@@ -139,27 +139,46 @@
   }).join('')}</div>`;
   const choice = (page, q, title, text) => `<a class="choice" href="#/2x2/step/3/${page}">${panelFigure('choice', 0, page)}<span><small>${q}</small><strong>${title}</strong><span>${text}</span></span></a>`;
   const step3Head = (title, text) => `<header class="ask"><p>STEP 3・残りの側面をそろえる<a class="help" href="#/2x2/step/3">見分けにもどる</a></p><h1>${title}</h1><p class="look">${text}</p></header>`;
+  // t3-all の最初の状態。各面は左上・右上・左下・右下の順。
+  const sideExamples = [['手前', '青緑黄黄'], ['右', '赤青緑緑'], ['奥', '黄黄赤赤'], ['左', '緑赤青青']];
+  const exampleSide = (colors, labels = colors) => `<div class="side-face" aria-hidden="true">${[...colors].map((tone, i) => {
+    const face = Object.values(Train.FACES).find(f => f.tone === tone);
+    return `<span style="background:${face.bg};color:${'青赤'.includes(tone) ? '#fff' : '#16181b'}">${labels[i]}</span>`;
+  }).join('')}</div>`;
   const STEP3 = {
-    choose: () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>側面しらべ</h1><p class="look">黒を上にして、横の4面をぐるっと1周見る。段ごとに、<b>横の2枚が同じ色の面</b>がいくつあるか数えて押す。上の段と下の段の色が合っていなくてもいい。</p></header>
+    choose: () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>手前の4マスを見よう</h1>
+      <p class="look">黒い面を上にして持つ。手前の4マスで<b>1面</b>。<br>電車の背景の色を、<b>左上と右上</b>、<b>左下と右下</b>で比べよう。</p></header>
+      <figure class="side-pairs">
+        ${exampleSide(sideExamples[0][1], ['左上', '右上', '左下', '右下'])}
+        <figcaption>
+          <p>青と緑で色が違う<br><b>上の段は数えない</b></p>
+          <p>どちらも黄色<br><b>下の段は1面と数える</b></p>
+        </figcaption>
+      </figure>
+      <p class="look">黒を上にしたままキューブごと回して、残りの3面も見る。<br>左右が同じ色なら1面。<b>上の段と下の段は別々に数える</b>。</p>
+      <details class="side-example"><summary>4面を数える例を見る</summary>
+        <div aria-hidden="true">${sideExamples.map(([name, colors]) => `<div><small>${name}</small>${exampleSide(colors)}</div>`).join('')}</div>
+        <p>上の段は奥だけ左右が同じ色 → <b>1面</b><br>下の段はどの面も左右が同じ色 → <b>4面</b></p>
+      </details>
       <section class="sides"></section>
       <p class="note"><b>上が全部黒でない、または下が全部白でないとき</b>は、まだここではない。白がそろっていなければ <a class="link" href="#/2x2/step/1">STEP 1</a>、白はそろっていて黒がまだなら <a class="link" href="#/2x2/step/2">STEP 2</a> へ。</p>
       <h2 class="lead">絵で見る</h2>
       <div class="choices">
         ${choice('base', '下の段が 1面だけ・0面', '下の段を直す', '白と黒を逆にして、いつもの手順。')}
-        ${choice('pair', '上の段が 1面だけ', '2枚が同じ色の面を左にする', '1周で完成。')}
+        ${choice('pair', '上の段が 1面だけ', '左上と右上が同じ色の面を左にする', '1周で完成。')}
         ${choice('none', '上の段が 0面', '向きはどこでもいい', '1周すると「1面だけ」になる。もう1周で完成。')}
       </div>`,
-    pair: () => `${step3Head('上の段に、2枚並んだ面がある', '並んだ面を左にして、前半と後半。踏切の絵も最後にそろう。')}
+    pair: () => `${step3Head('上の段が1面だけそろった', '左上と右上が同じ色の面を左にして、前半と後半を続けて回す。踏切の絵も最後にそろう。')}
       ${comic('pair')}
       <a class="open whole" href="#/2x2/play/t3-all">1〜2を通しで動かして見る</a>
       <h2 class="lead">指使いも見る</h2>
       <div class="tiles train">${['t3-left', 't3-left-2'].map(id => trainCard(Train.ITEMS.find(p => p.id === id))).join('')}</div>`,
-    none: () => `${step3Head('上の段に、2枚並んだ面がない', '1周すると「2枚並んだ面がある」に変わる。全部で2周する。')}
+    none: () => `${step3Head('上の段がどの面もそろわない', '今はどの面も左上と右上の色が違う。1周すると、1面だけ同じ色になる。もう1周で完成。')}
       ${comic('none')}
       <h2 class="lead">指使いも見る</h2>
       <div class="tiles train">${['t3-none', 't3-none-2'].map(id => trainCard(Train.ITEMS.find(p => p.id === id))).join('')}</div>
-      <a class="skip" href="#/2x2/step/3/pair"><span>2枚並んだ面ができた</span><b>もう1周</b></a>`,
-    base: () => `${step3Head('下の段の横がちがう色', '白と黒を逆にして、いつもの手順で下の段を直す。')}
+      <a class="skip" href="#/2x2/step/3/pair"><span>上の段が1面そろった</span><b>もう1周</b></a>`,
+    base: () => `${step3Head('下の段を直す', '左下と右下の色が違う面があったら、白を上にして下の段を直す。')}
       ${comic('base')}
       <a class="open whole" href="#/2x2/play/t3-base">通しで動かして見る</a>
       <a class="skip" href="#/2x2/step/3"><span>下の段が、4面ともそろった</span><b>見分けにもどる</b></a>
@@ -231,21 +250,21 @@
     draw();
   }
 
-  // 側面しらべ: 段ごとに「横の2枚が同じ色の面」の数を選ぶと、完成までにやることが順に出る
+  // 側面しらべ: 左下と右下、左上と右上の色が一致した回数を別々に選ぶ
   const count = { low: '', up: '' };
   function mountSides(el) {
     const NUMS = [['4', '4面'], ['1', '1面'], ['0', '0面'], ['?', '2・3面']];
     const ask = (row, title) => `<fieldset><legend>${title}</legend><div>${NUMS.map(([v, t]) => `<button data-row="${row}" data-v="${v}" aria-pressed="${count[row] === v}">${t}</button>`).join('')}</div></fieldset>`;
-    const lap = '<b>1周</b>まわす', left = n => `2枚が同じ色の面を<b>左</b>にして、${n || ''}${lap}`, any = `向きはどこでもいいので、${lap}。すると、2枚が同じ色の面が1つできる`;
+    const lap = '<b>1周</b>まわす', left = n => `左上と右上が同じ色の面を<b>左</b>にして、${n || ''}${lap}`, any = `そのままの向きで${lap}。すると、左上と右上が同じ色の面が1つできる`;
     const link = (page, t) => ` <a class="link" href="#/2x2/step/3/${page}">${t}</a>`;
     const plan = () => [
-      ...(count.low === '4' ? [] : ['<b>上下をひっくり返して、白を上</b>にする。ここからは白の段の横を見る', ...(count.low === '0' ? [any, left('もう')] : [left()]), `上下をもどして、<b>黒を上</b>にする。下の段はこれで完了${link('base', '絵で見る')}`]),
+      ...(count.low === '4' ? [] : ['<b>上下をひっくり返して、白を上</b>にする。今度は白い面のすぐ下にある左上と右上の色を比べる', ...(count.low === '0' ? [any, left('もう')] : [left()]), `上下をもどして、<b>黒を上</b>にする。下の段はこれで完了${link('base', '絵で見る')}`]),
       ...(count.up === '4' ? [] : count.up === '0' ? [any + link('none', '絵で見る'), left('もう') + link('pair', '絵で見る')] : [left() + link('pair', '絵で見る')]),
       '上の段を回して、下の色に合わせる。<b>完成！</b>'];
     const draw = () => {
       const { low, up } = count;
-      el.innerHTML = ask('low', '下の段（白の側）') + ask('up', '上の段（黒の側）') + `<div class="answer" aria-live="polite">${!low || !up ? '<p class="wait">両方押すと、完成までの手順が出る。</p>'
-        : low === '?' || up === '?' ? '<p><b>2面や3面だけがそろうことはない。</b>1周数え直す。同じ面の右と左の2枚だけを、段ごとに見る。何度数えても同じなら、上の黒か下の白がそろっていないかもしれない。</p>'
+      el.innerHTML = ask('up', '左上と右上が同じ色だったのは？') + ask('low', '左下と右下が同じ色だったのは？') + `<div class="answer" aria-live="polite">${!low || !up ? '<p class="wait">両方の数を選ぶと、完成までの手順が出る。</p>'
+        : low === '?' || up === '?' ? '<p><b>2面や3面だけがそろうことはない。</b>左下と右下、左上と右上を別々に比べて、もう一度数えてみよう。何度数えても同じなら、上の黒か下の白がそろっていないかもしれない。</p>'
         : `<ol>${plan().map(t => `<li>${t}</li>`).join('')}</ol>${low === '4' && up === '4' ? '' : `<p class="lap"><b>1周とは</b>：セクシー ×3 → 変形セクシー ×1 → セクシー ×3 → 変形セクシー ×3。途中で持ちかえない。<br><a class="link" href="#/2x2/play/t3-left">指使いを見る</a></p>`}`}</div>`;
     };
     el.onclick = e => {

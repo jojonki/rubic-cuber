@@ -277,6 +277,16 @@ main > h2 { margin: 20px 0 8px; }
 .shape > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .shape a { border-radius: 10px; text-align: center; } .shape a:hover { outline: 2px solid var(--ink); outline-offset: 3px; }
 .shape .top-view { width: 100%; }
+/* 手前の1面。上段と下段の説明を、それぞれの2マスの高さにそろえる */
+.side-pairs { display: grid; grid-template-columns: min(37%, 142px) 1fr; gap: 26px; max-width: 420px; margin: 16px 0; }
+.side-pairs figcaption { display: grid; grid-template-rows: 1fr 1fr; align-items: center; font-size: clamp(14px, 4vw, 16px); line-height: 1.5; }
+.side-pairs p { position: relative; }
+.side-pairs p::before { content: "→"; position: absolute; left: -21px; top: 50%; transform: translateY(-50%); }
+.side-example { margin: 4px 0 10px; font-size: 14px; }
+.side-example summary { width: fit-content; padding: 8px 0; cursor: pointer; font-weight: 700; }
+.side-example > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: min(100%, 300px); text-align: center; margin-bottom: 6px; }
+.side-face { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 6px; background: #16181b; }
+.side-face span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 3px; font-weight: 700; }
 .sides { display: grid; gap: 14px; max-width: 760px; padding: 18px; background: var(--card); border-radius: 18px; }
 .sides fieldset { margin: 0; padding: 0; border: 0; min-width: 0; } .sides legend { padding: 0; font-weight: 700; }
 .sides fieldset div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
