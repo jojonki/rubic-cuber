@@ -44,20 +44,20 @@
     { id: 't2-none', step: 2, key: 'xzzx', name: '黒がない・1面だけ2枚', count: '変形 → U → 変形', hold: '黒が2枚並んだ面を左に', chunks: [vari, turn('U'), vari] },
     { id: 't2-none-h', step: 2, key: 'zzzz', name: '黒がない・2面に2枚', count: '変形 → U → 変形 → U → 変形', hold: '黒が2枚並んだ面を、手前と奥に', chunks: [vari, turn('U'), vari, turn('U'), vari] },
 
-    { id: 't3-base', step: 3, page: 'base', part: true, name: '下の段を直す（前半）', hold: '左下と右下の色が違う面がある', tip: '白を上にしたら、左上と右上が同じ色の面を左にする。', chunks: [
+    { id: 't3-base', step: 3, page: 'base', part: true, name: '下の段を直す（前半）', hold: '下の段にバラバラな面がある', tip: '白を上にしたら、上の段の2マスが同じ色の面を左にする。', chunks: [
       { label: 'ひっくり返す', m: 'z2' }, ...swap], after: [...times(vari, 3), { m: 'z2' }, { m: 'U2' }, { m: 'y' }, ...swap, ...half], next: ['#/2x2/play/t3-base-2', '後半へ'] },
     { id: 't3-base-2', step: 3, page: 'base', part: true, name: '下の段を直す（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [
       ...times(vari, 3), { label: 'もどす', m: 'z2' }], after: [{ m: 'U2' }, { m: 'y' }, ...swap, ...half], next: ['#/2x2/step/3', 'STEP 3 の見分けへ'] },
-    { id: 't3-all', step: 3, page: 'pair', part: true, name: '側面の前半を通しで見る', hold: '上は全部黒、踏切の絵はバラバラ', tip: 'この例では、奥の面の左上と右上がどちらも黄色。ほかの色でもやり方は同じ。', chunks: [
+    { id: 't3-all', step: 3, page: 'pair', part: true, name: '側面の前半を通しで見る', hold: '上は全部黒、横の電車がバラバラ', tip: 'この例では、奥の面の上の2マスがどちらも黄色。ほかの色でもやり方は同じ。', chunks: [
       { label: '色を合わせる', m: 'U2' }, { label: '持ちかえ', m: 'y' }, ...swap], after: half, next: ['#/2x2/play/t3-left-2', '後半へ'] },
-    { id: 't3-left', step: 3, page: 'pair', name: '上の段が1面だけそろった', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: 'そろった面を左にする（図では黄）', chunks: swap, after: half,
-      tip: '終わると「ななめに2つ」の形になる。そのまま後半へ。', next: ['#/2x2/play/t3-left-2', '後半へ'] },
-    { id: 't3-left-2', step: 3, page: 'pair', part: true, name: '上の段が1面のとき（後半）', hold: '前半が終わったまま、持ちかえない', chunks: half,
-      tip: '3回続けると側面もそろう。最後に上の段の向きを合わせて完成。', next: ['#/2x2/done', '完成！'] },
-    { id: 't3-none', step: 3, page: 'none', name: '上の段がどの面もそろわない', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: '向きはどこでもOK', chunks: swap, after: [...times(vari, 3), { m: 'U' }, ...swap, ...half],
-      tip: '手順は上の段が1面だけそろったときと同じ。終わったら、そのまま後半へ。', next: ['#/2x2/play/t3-none-2', '後半へ'] },
-    { id: 't3-none-2', step: 3, page: 'none', part: true, name: '上の段が0面のとき（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [...times(vari, 3), { m: 'U' }], after: [...swap, ...half],
-      tip: '上の段を回して、上下の色を合わせる。そろった面を左にして、もう1周。', next: ['#/2x2/play/t3-left', '上の段が1面の手順へ'] },
+    { id: 't3-left', step: 3, page: 'pair', name: '上の側面が1面だけ同じ色', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: '上の側面（2マス）が同じ色の面を左にする（図では黄）', chunks: swap, after: half,
+      tip: '終わると上の黒が「ななめ2つ」になる。持ちかえずに後半へ。', next: ['#/2x2/play/t3-left-2', '後半へ'] },
+    { id: 't3-left-2', step: 3, page: 'pair', part: true, name: '上の側面が1面のとき（後半）', hold: '前半が終わったまま、持ちかえない', chunks: half,
+      tip: '3回続けると横の色もそろう。最後に上の段を回して下の色に合わせれば完成。', next: ['#/2x2/done', '完成！'] },
+    { id: 't3-none', step: 3, page: 'none', name: '上の側面が0面（全部バラバラ）', count: 'セクシー×3 ＋ 変形×1 ＋ セクシー×3', hold: '黒を上にして、横はどの向きでもOK', chunks: swap, after: [...times(vari, 3), { m: 'U' }, ...swap, ...half],
+      tip: '手順は「1面だけ同じ色」のときと同じ。終わったら、そのまま後半へ。', next: ['#/2x2/play/t3-none-2', '後半へ'] },
+    { id: 't3-none-2', step: 3, page: 'none', part: true, name: '上の側面が0面のとき（後半）', hold: '前半が終わったまま、持ちかえない', chunks: [...times(vari, 3), { m: 'U' }], after: [...swap, ...half],
+      tip: '上の段を回して下の色に合わせると、1面だけそろう。その面を左にしてもう1セット。', next: ['#/2x2/play/t3-left', 'もう1セット（1面だけのとき）へ'] },
   ];
   // STEP 1 の説明の絵。t1-all の流れを、n手目まで進めた所で切り出す
   //   lit = 色をつける白のパーツ（何個目か）, mark = 囲む場所（[位置, 面] なら1面だけ）, move = 次に回す矢印を出す, view = 見る向き（下・裏・左）
@@ -81,8 +81,8 @@
   // STEP 3 の説明の絵。t3-all と、そのあとの後半の流れ
   const BL = [-1, 1, -1], FL = [-1, 1, 1], BK = [0, 0, -1], FT = [0, 0, 1], LT = [-1, 0, 0];
   const GUIDE3 = [
-    { title: '左上と右上の色を比べる', text: '横の4面を1面ずつ見て、左上と右上が同じ色の面を探す。', panels: [
-      { n: 0, cap: '上は全部黒<br>絵はバラバラ' }, { n: 0, view: 'back', mark: [[BL, BK], [UBR, BK]], cap: '奥の面を見ると<br>左上も右上も黄色' },
+    { title: '上の側面が同じ色の面を左にする', text: '横の4面をぐるっと見て、上の側面（2マス）が同じ色の面を探し、左にくるように持つ。', panels: [
+      { n: 0, cap: '上は全部黒<br>横がバラバラ' }, { n: 0, view: 'back', mark: [[BL, BK], [UBR, BK]], ok: true, cap: '奥の面を見ると<br>上の側面が黄色' },
       { n: 0, move: true, cap: '下が黄の面まで<br>上の段を回す' }, { n: 1, mark: [[FL, FT], [UFR, FT]], ok: true, cap: '黄の面が<br>丸ごとそろった' },
       { n: 1, move: true, cap: 'キューブごと回して<br>黄を左へ' }, { n: 2, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: '黄が左<br>この向きで始める' }] },
     { title: '前半', text: '持ちかえずに続ける。途中で白の面が崩れて見えても大丈夫。', panels: [
@@ -91,17 +91,17 @@
       { n: 40, cap: '変形セクシームーブ<br>1回目' }, { n: 47, cap: '2回目' }, { n: 54, move: true, cap: '3回目で絵がそろう<br>上の段を回して合わせる' }, { n: 55, ok: true, cap: '完成' }] },
   ];
   const GUIDE_NONE = [
-    { title: '前半と後半をやる', text: '黒を上にして、横の4面のどれを手前にしてもいい。', panels: [
-      { n: 0, mark: [[FL, FT], [UFR, FT]], cap: 'どの面も左上と<br>右上の色が違う' }, { n: 31, cap: '前半<br>セクシー3回・変形1回・セクシー3回' }, { n: 52, cap: '後半<br>変形セクシームーブ3回' }] },
-    { title: '上の段が1面だけそろう', text: '左上と右上が同じ色の面を探す。そこを左にして、もう1周すると完成。', panels: [
-      { n: 52, move: true, cap: '下の色と合うまで<br>上の段を回す' }, { n: 53, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: 'そろった面を左にして<br>もう1周' }] },
+    { title: '前半と後半を1セットやる', text: '黒を上にして、横の4面のどれを手前にしてもいい。', panels: [
+      { n: 0, mark: [[FL, FT], [UFR, FT]], cap: 'どの面も上の側面が<br>ちがう色' }, { n: 31, cap: '前半<br>セクシー3回・変形1回・セクシー3回' }, { n: 52, cap: '後半<br>変形セクシームーブ3回' }] },
+    { title: '上の側面が1面だけそろう', text: '同じ色の面を探して左にし、もう1セットやると完成。', panels: [
+      { n: 52, move: true, cap: '下の色と合うまで<br>上の段を回す' }, { n: 53, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: 'そろった面を左にして<br>もう1セット' }] },
   ];
   const GUIDE_BASE = [
-    { title: '白を上にする', text: '白い面はそろっていても、パーツの場所が入れかわっている。STEP 1 からやり直さなくていい。', small: 'どの面も左上と右上の色が違うときは、そのままの向きでいい。1周したあと、もう一度この手順をやる。', panels: [
-      { n: 0, mark: [[DFL, FT], [DFR, FT]], cap: '左下と右下の<br>色が違う' }, { n: 0, move: true, cap: '手前の面はそのまま<br>上下をひっくり返す' },
-      { n: 1, cap: '白が上になる' }, { n: 1, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: '左上と右上が同じ色なら<br>その面を左にする' }] },
-    { title: '前半と後半をやる', text: 'セクシー3回・変形1回・セクシー3回、続けて変形3回。途中で崩れて見えても、黒の面は元に戻る。', panels: [
-      { n: 32, cap: '前半が終わった' }, { n: 53, mark: [[FL, FT], [UFR, FT]], ok: true, cap: '後半が終わった<br>白の段の横がそろう' },
+    { title: 'ひっくり返して白を上にする', text: '白い面はそろっていても、横のパーツの場所が入れかわっている。STEP 1 からやり直さなくていい。', small: '白を上にしたあと、どの面も上の2マスがちがう色なら向きはどこでもいい。1セットやったあと、もう一度この手順をやる。', panels: [
+      { n: 0, mark: [[DFL, FT], [DFR, FT]], cap: '下の2マスが<br>ちがう色' }, { n: 0, move: true, cap: '手前の面はそのまま<br>上下をひっくり返す' },
+      { n: 1, cap: '白が上になる' }, { n: 1, view: 'left', mark: [[FL, LT], [BL, LT]], ok: true, cap: '上の2マスが同じ色の面を<br>左にして持つ' }] },
+    { title: '前半と後半を1セットやる', text: 'セクシー3回・変形1回・セクシー3回、続けて変形3回。途中で崩れて見えても、黒の面は元に戻る。', panels: [
+      { n: 32, cap: '前半が終わった' }, { n: 53, mark: [[FL, FT], [UFR, FT]], ok: true, cap: '後半が終わった<br>白のすぐ下がそろう' },
       { n: 53, move: true, cap: '上下を元にもどす' }, { n: 54, mark: [[DFL, FT], [DFR, FT]], ok: true, cap: '下の段が直った' }] },
   ];
   const GUIDES = { 1: { id: 't1-all', list: GUIDE }, pair: { id: 't3-all', list: GUIDE3 }, none: { id: 't3-none', list: GUIDE_NONE }, base: { id: 't3-base', list: GUIDE_BASE } };

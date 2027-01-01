@@ -204,20 +204,43 @@
           face(k.pos.map((v, i) => v + k.n[i] * 0.51), k.n, 0.43, 0.43,
             this.focus && !this.focus.layers.includes(k.pos[this.focus.axis]) ? '#b4bbc2' : colorOf(k, this.step), 0.16);
       }
-      for (const m of this.marks || []) this.drawMark(m, eye);
+      this.drawMarks(eye);
       if (this.hint && !this.turn) this.drawHint(this.hint);
     }
-    // 2×2 のパーツ1つ（n があればその1面だけ）を枠で囲む。入ったときは緑、それ以外はピンク
-    drawMark({ pos, n }, eye) {
-      const c = this.ctx, faces = n ? [n] : [0, 1, 2].map(a => [0, 1, 2].map(i => i === a ? pos[i] : 0)), paths = [];
+    // 2×2 のパーツ（n があればその面）を枠で囲む。同じ側面・同じ段の2マスは1つの横長枠にまとめる
+    drawMarks(eye) {
+      const marks = this.marks || [], used = new Set();
+      for (let i = 0; i < marks.length; i++) {
+        if (used.has(i)) continue;
+        const m = marks[i], ok = m.ok ?? this.ok;
+        let pair = -1;
+        if (m.n && !m.n[1]) for (let j = i + 1; j < marks.length; j++) {
+          const o = marks[j];
+          if (!used.has(j) && o.n && String(o.n) === String(m.n) && o.pos[1] === m.pos[1] && (o.ok ?? this.ok) === ok) { pair = j; break; }
+        }
+        if (pair >= 0) {
+          used.add(pair);
+          const f = m.n, at = [f[0] * 1.52, m.pos[1] * .75, f[2] * 1.52];
+          if (f.reduce((s, x, a) => s + x * (eye[a] - at[a]), 0) <= 0) continue;
+          const [u, v] = [0, 1, 2].filter(a => !f[a]), hu = u === 1 ? .66 : 1.44, hv = v === 1 ? .66 : 1.44;
+          this.strokeMarks([[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const p = at.slice(); p[u] += a * hu; p[v] += b * hv; return this.project(p); })], ok, .24, .12);
+        } else this.drawMark(m, eye, ok);
+      }
+    }
+    drawMark({ pos, n }, eye, ok = this.ok) {
+      const faces = n ? [n] : [0, 1, 2].map(a => [0, 1, 2].map(i => i === a ? pos[i] : 0)), paths = [];
       for (const f of faces) {
         const at = pos.map((v, i) => f[i] ? f[i] * 1.52 : v * .75);
         if (f.reduce((s, x, i) => s + x * (eye[i] - at[i]), 0) <= 0) continue;
         const [u, v] = [0, 1, 2].filter(i => !f[i]);
         paths.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const p = at.slice(); p[u] += i * .72; p[v] += j * .72; return this.project(p); }));
       }
+      this.strokeMarks(paths, ok, .3, .15);
+    }
+    strokeMarks(paths, ok, outer, inner) {
+      const c = this.ctx;
       c.lineJoin = 'round';
-      for (const [color, w] of [['#fff', .3], [this.ok ? '#0a9d3c' : '#f0267f', .15]]) for (const q of paths) {
+      for (const [color, w] of [['#fff', outer], [ok ? '#0a9d3c' : '#f0267f', inner]]) for (const q of paths) {
         c.beginPath(); q.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath();
         c.strokeStyle = color; c.lineWidth = w * this.scale; c.stroke();
       }

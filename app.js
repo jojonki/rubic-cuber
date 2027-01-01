@@ -138,47 +138,49 @@
       `<a href="#/2x2/play/${i ? 'o-' + k : p.id}" aria-label="${p.name}・向き${i + 1}">${trainTop(Train.startOf(i ? Train.turnItem(k) : p), 2)}<small>${i ? `先に ${Train.turnItem(k).chunks[0].m}` : 'そのまま'}</small></a>`).join('')}</div></section>`;
   }).join('')}</div>`;
   const choice = (page, q, title, text) => `<a class="choice" href="#/2x2/step/3/${page}">${panelFigure('choice', 0, page)}<span><small>${q}</small><strong>${title}</strong><span>${text}</span></span></a>`;
-  const step3Head = (title, text) => `<header class="ask"><p>STEP 3・残りの側面をそろえる<a class="help" href="#/2x2/step/3">見分けにもどる</a></p><h1>${title}</h1><p class="look">${text}</p></header>`;
-  // t3-all の最初の状態。各面は左上・右上・左下・右下の順。
-  const sideExamples = [['手前', '青緑黄黄'], ['右', '赤青緑緑'], ['奥', '黄黄赤赤'], ['左', '緑赤青青']];
-  const exampleSide = (colors, labels = colors) => `<div class="side-face" aria-hidden="true">${[...colors].map((tone, i) => {
-    const face = Object.values(Train.FACES).find(f => f.tone === tone);
-    return `<span style="background:${face.bg};color:${'青赤'.includes(tone) ? '#fff' : '#16181b'}">${labels[i]}</span>`;
-  }).join('')}</div>`;
+  const step3Head = (title, text) => `<header class="ask"><p>STEP 3・最後の仕上げ<a class="help" href="#/2x2/step/3">見分けにもどる</a></p><h1>${title}</h1><p class="look">${text}</p></header>`;
   const STEP3 = {
-    choose: () => `<header class="ask"><p>STEP 3・残りの側面をそろえる</p><h1>手前の4マスを見よう</h1>
-      <p class="look">黒い面を上にして持つ。手前の4マスで<b>1面</b>。<br>電車の背景の色を、<b>左上と右上</b>、<b>左下と右下</b>で比べよう。</p></header>
-      <figure class="side-pairs">
-        ${exampleSide(sideExamples[0][1], ['左上', '右上', '左下', '右下'])}
-        <figcaption>
-          <p>青と緑で色が違う<br><b>上の段は数えない</b></p>
-          <p>どちらも黄色<br><b>下の段は1面と数える</b></p>
-        </figcaption>
-      </figure>
-      <p class="look">黒を上にしたままキューブごと回して、残りの3面も見る。<br>左右が同じ色なら1面。<b>上の段と下の段は別々に数える</b>。</p>
-      <details class="side-example"><summary>4面を数える例を見る</summary>
-        <div aria-hidden="true">${sideExamples.map(([name, colors]) => `<div><small>${name}</small>${exampleSide(colors)}</div>`).join('')}</div>
-        <p>上の段は奥だけ左右が同じ色 → <b>1面</b><br>下の段はどの面も左右が同じ色 → <b>4面</b></p>
-      </details>
+    choose: () => `<header class="ask"><p>STEP 3・最後の仕上げ</p><h1>上の側面をそろえる</h1>
+      <p class="look">上の<b>黒</b>と下の<b>白（完全1面）</b>はもう完成。あとは<b>上の側面（黒のすぐ下の4面）</b>をそろえるだけ。</p></header>
+      <div class="s3-visuals">
+        <section class="s3-goal" aria-label="STEP 3 のゴール">
+          <figure><canvas data-s3="before" role="img" aria-label="いまの状態の立体キューブ。ドラッグで回せる"></canvas><figcaption><b>いま</b>下の段はそろっている<br>上の側面だけバラバラ</figcaption></figure>
+          <span class="s3-arrow" aria-hidden="true">→</span>
+          <figure><canvas data-s3="after" role="img" aria-label="完成形の立体キューブ。ドラッグで回せる"></canvas><figcaption><b>ゴール</b>上の側面もそろって<br>6面完成！</figcaption></figure>
+        </section>
+
+        <h2 class="lead">見方：上の側面の色が合っている面を数える</h2>
+        <p class="look"><b>黒を上、白を下</b>にしたまま、横の4面をぐるっと1周見よう。見るのは、それぞれの面で<b>上の側面（2マス）の色が合っているか</b>だけ。</p>
+        <section class="s3-tour" aria-label="上の側面の見方を立体で体験">
+          <div class="s3-stage">
+            <canvas data-s3="tour" role="img" aria-label="回して見られる立体キューブ。横の4面を切り替えられる"></canvas>
+            <div class="s3-tabs" role="tablist" aria-label="見る面を選ぶ"></div>
+            <p class="s3-drag">立体をドラッグしても回せる</p>
+          </div>
+          <div class="s3-info" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <h2 class="lead">あなたの手元はどれ？</h2>
+      <p class="look">黒を上にして横の4面をぐるっと見て、<b>上の側面の色が合っている面の数</b>を選ぼう。</p>
       <section class="sides"></section>
-      <p class="note"><b>上が全部黒でない、または下が全部白でないとき</b>は、まだここではない。白がそろっていなければ <a class="link" href="#/2x2/step/1">STEP 1</a>、白はそろっていて黒がまだなら <a class="link" href="#/2x2/step/2">STEP 2</a> へ。</p>
-      <h2 class="lead">絵で見る</h2>
+      <p class="note"><b>上が全部黒でないとき</b>は <a class="link" href="#/2x2/step/2">STEP 2</a> へ。<b>下の段（白のすぐ上）の側面がそろっていないとき</b>は、<a class="link" href="#/2x2/step/3/base">下の段を直す</a>で直せる（<a class="link" href="#/2x2/step/1">STEP 1</a> からやり直さなくていい）。</p>
+      <h2 class="lead">手順をコマ図で見る</h2>
       <div class="choices">
-        ${choice('base', '下の段が 1面だけ・0面', '下の段を直す', '白と黒を逆にして、いつもの手順。')}
-        ${choice('pair', '上の段が 1面だけ', '左上と右上が同じ色の面を左にする', '1周で完成。')}
-        ${choice('none', '上の段が 0面', '向きはどこでもいい', '1周すると「1面だけ」になる。もう1周で完成。')}
+        ${choice('pair', '上の側面が 1面だけ合っている', '合っている面を左にして1セット', 'そのまま6面完成！')}
+        ${choice('none', '上の側面が 0面（全部バラバラ）', '向きはどこでもOK・2セット', '1セット目で1面そろう。もう1セットで完成。')}
       </div>`,
-    pair: () => `${step3Head('上の段が1面だけそろった', '左上と右上が同じ色の面を左にして、前半と後半を続けて回す。踏切の絵も最後にそろう。')}
+    pair: () => `${step3Head('上の側面が1面だけ合っている', '上の側面（2マス）が同じ色の面を左にして、前半と後半を1セット回す。踏切の絵も最後にそろう。')}
       ${comic('pair')}
       <a class="open whole" href="#/2x2/play/t3-all">1〜2を通しで動かして見る</a>
       <h2 class="lead">指使いも見る</h2>
       <div class="tiles train">${['t3-left', 't3-left-2'].map(id => trainCard(Train.ITEMS.find(p => p.id === id))).join('')}</div>`,
-    none: () => `${step3Head('上の段がどの面もそろわない', '今はどの面も左上と右上の色が違う。1周すると、1面だけ同じ色になる。もう1周で完成。')}
+    none: () => `${step3Head('上の側面が0面（全部バラバラ）', 'どの面も上の側面（2マス）がちがう色。1セット回すと1面だけそろうので、もう1セットで完成。')}
       ${comic('none')}
       <h2 class="lead">指使いも見る</h2>
       <div class="tiles train">${['t3-none', 't3-none-2'].map(id => trainCard(Train.ITEMS.find(p => p.id === id))).join('')}</div>
-      <a class="skip" href="#/2x2/step/3/pair"><span>上の段が1面そろった</span><b>もう1周</b></a>`,
-    base: () => `${step3Head('下の段を直す', '左下と右下の色が違う面があったら、白を上にして下の段を直す。')}
+      <a class="skip" href="#/2x2/step/3/pair"><span>上の側面が1面そろった</span><b>もう1セット</b></a>`,
+    base: () => `${step3Head('下の段を直す', '下の段にバラバラな面があったら、ひっくり返して白を上にして直す。')}
       ${comic('base')}
       <a class="open whole" href="#/2x2/play/t3-base">通しで動かして見る</a>
       <a class="skip" href="#/2x2/step/3"><span>下の段が、4面ともそろった</span><b>見分けにもどる</b></a>
@@ -250,27 +252,146 @@
     draw();
   }
 
-  // 側面しらべ: 左下と右下、左上と右上の色が一致した回数を別々に選ぶ
-  const count = { low: '', up: '' };
+  // STEP 3 の立体図（ゴール比較 + 4面をぐるっと回して確認できるデモ）
+  function mountStep3Visuals(root) {
+    const state = Train.startOf(Train.ITEMS.find(p => p.id === 't3-all'));
+    const at = (pos, n) => state.find(k => String(k.pos) === String(pos) && String(k.n) === String(n)).color;
+    const GOAL_VIEW = { yaw: -0.52, pitch: 0.5 };
+    const views = [];
+    const bindPeek = cube => {
+      const c = cube.canvas;
+      let drag = null;
+      c.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); });
+      c.addEventListener('pointermove', e => {
+        if (!drag) return;
+        cube.view = { yaw: cube.home.yaw + (e.clientX - drag.x) / 90, pitch: Math.max(-1.2, Math.min(1.2, cube.home.pitch + (e.clientY - drag.y) / 90)) };
+        cube.draw();
+      });
+      const reset = () => { if (!drag) return; drag = null; cube.view = { ...cube.home }; cube.draw(); };
+      c.addEventListener('pointerup', reset);
+      c.addEventListener('pointercancel', reset);
+    };
+
+    const beforeC = root.querySelector('[data-s3="before"]'), afterC = root.querySelector('[data-s3="after"]');
+    if (beforeC) {
+      const v = new CubeView(beforeC, 0, GOAL_VIEW, 2);
+      v.state = state;
+      v.marks = [
+        { pos: [-1, 1, 1], n: [0, 0, 1], ok: false }, { pos: [1, 1, 1], n: [0, 0, 1], ok: false },
+        { pos: [1, 1, 1], n: [1, 0, 0], ok: false }, { pos: [1, 1, -1], n: [1, 0, 0], ok: false },
+      ];
+      v.draw(); bindPeek(v); views.push(v);
+    }
+    if (afterC) {
+      const v = new CubeView(afterC, 0, GOAL_VIEW, 2);
+      v.state = Train.solved();
+      v.draw(); bindPeek(v); views.push(v);
+    }
+
+    const tourC = root.querySelector('[data-s3="tour"]'), tabs = root.querySelector('.s3-tabs'), info = root.querySelector('.s3-info');
+    let raf = 0;
+    if (tourC && tabs && info) {
+      const PITCH = 0.4, BIAS = -0.34;
+      const FACES = [
+        { name: '手前', n: [0, 0, 1], yaw: BIAS, up: [[-1, 1, 1], [1, 1, 1]] },
+        { name: '右', n: [1, 0, 0], yaw: BIAS - Math.PI / 2, up: [[1, 1, 1], [1, 1, -1]] },
+        { name: '奥', n: [0, 0, -1], yaw: BIAS - Math.PI, up: [[1, 1, -1], [-1, 1, -1]] },
+        { name: '左', n: [-1, 0, 0], yaw: BIAS - Math.PI * 1.5, up: [[-1, 1, -1], [-1, 1, 1]] },
+      ].map(f => {
+        const uc = f.up.map(p => at(p, f.n));
+        return { ...f, uc, upSame: uc[0] === uc[1] };
+      });
+      const v = new CubeView(tourC, 0, { yaw: FACES[0].yaw, pitch: PITCH }, 2);
+      v.state = state; views.push(v);
+      let idx = 0;
+      const chip = c => {
+        const f = Train.FACES[c];
+        return `<span class="s3-chip" style="background:${f.bg};color:${'青赤'.includes(f.tone) ? '#fff' : '#16181b'}">${f.tone}</span>`;
+      };
+      const marksFor = f => f.up.map(pos => ({ pos, n: f.n, ok: f.upSame }));
+      const renderUI = () => {
+        const f = FACES[idx];
+        v.marks = marksFor(f);
+        tabs.innerHTML = FACES.map((x, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="${i === idx}">${x.name}${x.upSame ? '<i aria-label="上の側面そろい">●</i>' : ''}</button>`).join('');
+        const row = (label, sub, colors, same) => `<div class="s3-row ${same ? 'ok' : 'ng'}"><div><b>${label}</b><small>${sub}</small></div><div class="s3-pair">${colors.map(chip).join('')}<strong>${same ? '色が合っている！' : 'ちがう色'}</strong></div></div>`;
+        info.innerHTML = `<div class="s3-head"><span>いま見ている面：<b>${f.name}</b>（${idx + 1} / 4）</span><button type="button" class="s3-next">次の面へ ↻</button></div>
+          ${row('上の側面', '黒のすぐ下の2マス', f.uc, f.upSame)}
+          <p class="s3-tip">${f.upSame
+            ? '上は黄・黄、下は赤・赤。<b>下の段と色がちがっていてもOK！</b> 上の2マス同士が同じ色なら「合っている」と数える。'
+            : 'この例を4面ぐるっと見ると、上の側面の色が合っているのは<b>奥の1面だけ</b>（合計 <b>1面</b>）。下の段の色とは合っていなくていい。'}</p>`;
+      };
+      const spinTo = (targetIdx, forceForward = false) => {
+        cancelAnimationFrame(raf);
+        idx = (targetIdx + 4) % 4;
+        renderUI();
+        const fromYaw = v.view.yaw, fromPitch = v.view.pitch;
+        let dy = ((FACES[idx].yaw - fromYaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+        if (forceForward && dy > 0) dy -= Math.PI * 2;
+        const toYaw = fromYaw + dy, t0 = performance.now(), ms = 280;
+        const tick = t => {
+          const p = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - (1 - p) ** 3;
+          v.view = { yaw: fromYaw + (toYaw - fromYaw) * e, pitch: fromPitch + (PITCH - fromPitch) * e };
+          v.draw();
+          if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      };
+      tabs.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) spinTo(+b.dataset.i); });
+      info.addEventListener('click', e => { if (e.target.closest('.s3-next')) spinTo(idx + 1, true); });
+
+      // ドラッグで自由に回せる。横を向いた面に自動で切り替わる
+      let drag = null;
+      tourC.addEventListener('pointerdown', e => {
+        cancelAnimationFrame(raf);
+        drag = { x: e.clientX, y: e.clientY, yaw: v.view.yaw, pitch: v.view.pitch };
+        tourC.setPointerCapture(e.pointerId);
+      });
+      tourC.addEventListener('pointermove', e => {
+        if (!drag) return;
+        v.view = { yaw: drag.yaw + (e.clientX - drag.x) / 90, pitch: Math.max(-1.0, Math.min(1.1, drag.pitch + (e.clientY - drag.y) / 90)) };
+        const ex = -Math.sin(v.view.yaw), ez = Math.cos(v.view.yaw);
+        let best = idx, bestDot = -2;
+        FACES.forEach((f, i) => { const d = f.n[0] * ex + f.n[2] * ez; if (d > bestDot) { bestDot = d; best = i; } });
+        if (best !== idx) { idx = best; renderUI(); }
+        v.draw();
+      });
+      const finishDrag = () => { if (!drag) return; drag = null; spinTo(idx); };
+      tourC.addEventListener('pointerup', finishDrag);
+      tourC.addEventListener('pointercancel', finishDrag);
+
+      renderUI();
+      v.draw();
+    }
+    return () => { cancelAnimationFrame(raf); views.forEach(v => v.destroy()); };
+  }
+
+  // 側面しらべ: 上の側面で色が合っている面がいくつあるか選ぶ（下の段は完全1面ができている前提）
+  let upCount = '';
   function mountSides(el) {
-    const NUMS = [['4', '4面'], ['1', '1面'], ['0', '0面'], ['?', '2・3面']];
-    const ask = (row, title) => `<fieldset><legend>${title}</legend><div>${NUMS.map(([v, t]) => `<button data-row="${row}" data-v="${v}" aria-pressed="${count[row] === v}">${t}</button>`).join('')}</div></fieldset>`;
-    const lap = '<b>1周</b>まわす', left = n => `左上と右上が同じ色の面を<b>左</b>にして、${n || ''}${lap}`, any = `そのままの向きで${lap}。すると、左上と右上が同じ色の面が1つできる`;
     const link = (page, t) => ` <a class="link" href="#/2x2/step/3/${page}">${t}</a>`;
-    const plan = () => [
-      ...(count.low === '4' ? [] : ['<b>上下をひっくり返して、白を上</b>にする。今度は白い面のすぐ下にある左上と右上の色を比べる', ...(count.low === '0' ? [any, left('もう')] : [left()]), `上下をもどして、<b>黒を上</b>にする。下の段はこれで完了${link('base', '絵で見る')}`]),
-      ...(count.up === '4' ? [] : count.up === '0' ? [any + link('none', '絵で見る'), left('もう') + link('pair', '絵で見る')] : [left() + link('pair', '絵で見る')]),
-      '上の段を回して、下の色に合わせる。<b>完成！</b>'];
+    const plan = () => {
+      const steps = [];
+      if (upCount === '1') {
+        steps.push(`上の側面の色が合っている面を<b>左</b>にして、「仕上げ手順」を<b>1セット</b>回す。${link('pair', 'コマ図で見る')}`);
+      } else if (upCount === '0') {
+        steps.push(`黒を上にしたまま（横はどの向きでもOK）、「仕上げ手順」を<b>1セット</b>回す。これで上の側面が合う面が1つできる。${link('none', 'コマ図で見る')}`);
+        steps.push(`できた面を<b>左</b>にして、仕上げ手順を<b>もう1セット</b>回す。${link('pair', 'コマ図で見る')}`);
+      }
+      steps.push('上の段を回して、下の段の色に合わせる。<b>完成！</b>');
+      return steps;
+    };
     const draw = () => {
-      const { low, up } = count;
-      el.innerHTML = ask('up', '左上と右上が同じ色だったのは？') + ask('low', '左下と右下が同じ色だったのは？') + `<div class="answer" aria-live="polite">${!low || !up ? '<p class="wait">両方の数を選ぶと、完成までの手順が出る。</p>'
-        : low === '?' || up === '?' ? '<p><b>2面や3面だけがそろうことはない。</b>左下と右下、左上と右上を別々に比べて、もう一度数えてみよう。何度数えても同じなら、上の黒か下の白がそろっていないかもしれない。</p>'
-        : `<ol>${plan().map(t => `<li>${t}</li>`).join('')}</ol>${low === '4' && up === '4' ? '' : `<p class="lap"><b>1周とは</b>：セクシー ×3 → 変形セクシー ×1 → セクシー ×3 → 変形セクシー ×3。途中で持ちかえない。<br><a class="link" href="#/2x2/play/t3-left">指使いを見る</a></p>`}`}</div>`;
+      const playId = upCount === '0' ? 't3-none' : 't3-left';
+      el.innerHTML = `<fieldset><legend>上の側面の色が合っている面はいくつ？</legend><div>${[['4', '4面', '全部同じ色'], ['1', '1面', '1面だけ同じ色'], ['0', '0面', 'どの面もバラバラ']].map(([v, main, sub]) =>
+        `<button type="button" data-v="${v}" aria-pressed="${upCount === v}"><b>${main}</b><small>${sub}</small></button>`).join('')}</div></fieldset>`
+        + `<div class="answer" aria-live="polite">${!upCount ? '<p class="wait">数を選ぶと、完成までの手順が出る。</p>'
+          : `<ol>${plan().map(t => `<li>${t}</li>`).join('')}</ol>${upCount === '4' ? '' : `<p class="lap"><b>仕上げ手順（1セット）</b>：前半 セクシー ×3 → 変形 ×1 → セクシー ×3 ＋ 後半 変形 ×3。途中で持ちかえない。<br><a class="link" href="#/2x2/play/${playId}">3Dアニメ・指使いで見る</a></p>`}`}</div>`
+        + '<p class="sides-hint">※「2面だけ」「3面だけ」になることはない。そう見えたら、上の黒か下の完全1面がそろっていないかもしれない。</p>';
     };
     el.onclick = e => {
-      const b = e.target.closest('button'); if (!b) return;
-      count[b.dataset.row] = b.dataset.v; draw();
-      el.querySelector(`[data-row="${b.dataset.row}"][data-v="${b.dataset.v}"]`).focus({ preventScroll: true });
+      const b = e.target.closest('button[data-v]'); if (!b) return;
+      upCount = b.dataset.v; draw();
+      el.querySelector(`[data-v="${b.dataset.v}"]`).focus({ preventScroll: true });
     };
     draw();
   }
@@ -499,9 +620,12 @@
       playPage(puzzle, arg || ''); return;
     }
     view.innerHTML = pages ? pages[page](arg, sub) + (train && page !== 'credit' ? unofficial() : '') : homePage();
-    cleanup = mountMoves(view);
-    const finder = view.querySelector('.finder'), sides = view.querySelector('.sides');
-    if (finder) mountFinder(finder); if (sides) mountSides(sides);
+    const cleanups = [mountMoves(view)];
+    const finder = view.querySelector('.finder'), sides = view.querySelector('.sides'), s3 = view.querySelector('.s3-visuals');
+    if (finder) mountFinder(finder);
+    if (sides) mountSides(sides);
+    if (s3) cleanups.push(mountStep3Visuals(s3));
+    cleanup = () => cleanups.forEach(fn => fn && fn());
     if (pages && !train && page !== 'done') lastBrowse = location.hash;
   }
   window.addEventListener('hashchange', route);
